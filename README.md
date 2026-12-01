@@ -193,7 +193,17 @@ checkout, course pages and the availability API all fall back; every batch is
 treated as available) and **Admin → Class Availability** shows a notice with
 the command to run. Availability switches, seat capacity and the change log stay
 off until the migration is applied - no redeploy is needed afterwards.
-`GET /api/admin/class-availability/status` reports the current state.
+`GET /api/admin/class-availability/status` reports the current state and any
+missing columns.
+
+**Applying the migration from the admin panel:** Admin → Class Availability
+shows an **Apply database update** button (admin role only, `POST
+/api/admin/class-availability/migrate`). It runs through the site's own `DB`
+binding, so it always targets the database the live site reads - useful when a
+terminal or D1-console run landed in a different database. It is additive and
+idempotent: it adds only the missing columns, fills empty start/end times from
+the existing batch labels, creates the change-log table and `admins.role`, and
+does nothing if everything is already in place.
 
 ## 7. SEO
 
