@@ -15,7 +15,8 @@ app.get('/', requireAdmin, async (c) => {
               SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS published
        FROM courses`
     ),
-    db.prepare("SELECT COUNT(*) AS active FROM batches WHERE is_available = 1 AND status IN ('open', 'filling')"),
+    // Counted in JS so this works before migration 0003 adds is_available.
+    db.prepare("SELECT * FROM batches WHERE status IN ('open', 'filling')"),
     db.prepare("SELECT COUNT(*) AS enrollments, COALESCE(SUM(amount), 0) AS revenue FROM orders WHERE status = 'paid'"),
     db.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 6'),
     db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY created_at DESC LIMIT 6"),
@@ -27,7 +28,7 @@ app.get('/', requireAdmin, async (c) => {
     publishedCourses: cc.published || 0,
     onlineCourses: cc.online || 0,
     offlineCourses: cc.offline || 0,
-    activeBatches: batches.results[0].active || 0,
+    activeBatches: batches.results.filter((b) => b.is_available === undefined || b.is_available === 1).length,
     totalEnrollments: s.enrollments || 0,
     totalRevenue: (s.revenue || 0) / 100, // orders store paise
     recentOrders: recentOrders.results.map(serializeOrder),

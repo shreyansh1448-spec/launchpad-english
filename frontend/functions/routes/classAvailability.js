@@ -20,9 +20,13 @@ import { rateLimit } from '../lib/rateLimit.js';
 import { serializeBatch } from '../lib/serialize.js';
 import { MODES, createBatch, updateBatch, deleteBatch, listAudit } from '../lib/batchStore.js';
 import { findPublished } from './courses.js';
+import { availabilityColumnsReady, migrationStatus } from '../lib/schema.js';
 
 const SLUG_RE = /^[a-z0-9-]{1,120}$/;
 const ORDER = "ORDER BY mode, day_type, CASE WHEN start_time = '' THEN 1 ELSE 0 END, start_time, display_order, time_label";
+// Same ordering for a database that hasn't run migration 0003 (no start_time column).
+const ORDER_LEGACY = 'ORDER BY mode, day_type, display_order, time_label';
+const orderFor = async (db) => ((await availabilityColumnsReady(db)) ? ORDER : ORDER_LEGACY);
 
 // Public shape - only what a visitor needs; no admin emails or internals.
 function publicSlot(b) {
@@ -70,7 +74,7 @@ publicAvailability.get('/', rateLimit({ scope: 'public-availability', limit: 120
     where.push(`mode = ?${values.length}`);
   }
 
-  const { results } = await c.env.DB.prepare(`SELECT * FROM batches WHERE ${where.join(' AND ')} ${ORDER}`)
+  const { results } = await c.env.DB.prepare(`SELECT * FROM batches WHERE ${where.join(' AND ')} ${await orderFor(c.env.DB)}`)
     .bind(...values)
     .all();
   const slots = results.map(serializeBatch);
@@ -101,6 +105,9 @@ async function resolveCourseId(db, value) {
   return row ? { id: row.id } : { error: true };
 }
 
+// GET /api/admin/class-availability/status -> whether migration 0003 has been applied.
+adminAvailability.get('/status', canRead, async (c) => c.json(await migrationStatus(c.env.DB)));
+
 adminAvailability.get('/audit', canRead, async (c) => {
   return c.json(await listAudit(c.env.DB, { batchId: c.req.query('slotId'), limit: c.req.query('limit') }));
 });
@@ -123,7 +130,7 @@ adminAvailability.get('/', canRead, async (c) => {
     values.push(mode);
     where.push(`mode = ?${values.length}`);
   }
-  const sql = `SELECT * FROM batches ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${ORDER}`;
+  const sql = `SELECT * FROM batches ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${await orderFor(c.env.DB)}`;
   const { results } = await c.env.DB.prepare(sql).bind(...values).all();
   return c.json(results.map(serializeBatch));
 });

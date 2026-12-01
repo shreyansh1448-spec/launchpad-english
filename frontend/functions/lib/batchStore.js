@@ -3,6 +3,7 @@
 // go through here, so validation, the generated time label and the audit log
 // are identical whichever endpoint the admin panel uses.
 import { serializeBatch } from './serialize.js';
+import { availabilityColumnsReady, auditLogReady, MIGRATION_REQUIRED_MESSAGE } from './schema.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 export const MODES = ['online', 'offline'];
@@ -96,6 +97,23 @@ function diff(before = {}, after = {}) {
   return changes;
 }
 
+// Columns added by migration 0003 - dropped from writes until it has run, so
+// batch editing keeps working on the old schema.
+const MIGRATED_COLUMNS = ['start_time', 'end_time', 'seat_capacity', 'is_available', 'updated_by'];
+
+async function adaptToSchema(db, values, body) {
+  if (await availabilityColumnsReady(db)) return null;
+  if (body.isAvailable === false || body.seatCapacity) {
+    return { error: MIGRATION_REQUIRED_MESSAGE, status: 409, code: 'MIGRATION_REQUIRED' };
+  }
+  for (const c of MIGRATED_COLUMNS) delete values[c];
+  return null;
+}
+
+async function recordAudit(db, entry) {
+  if (await auditLogReady(db)) await auditStatement(db, entry).run();
+}
+
 function auditStatement(db, { batchId, admin, action, changes }) {
   return db
     .prepare('INSERT INTO batch_audit_log (id, batch_id, admin_id, admin_email, action, changes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
@@ -119,13 +137,15 @@ export async function createBatch(db, body, admin) {
 
   const id = crypto.randomUUID();
   values.updated_by = admin?.email || '';
+  const unsupported = await adaptToSchema(db, values, body);
+  if (unsupported) return unsupported;
   const names = Object.keys(values);
   await db
     .prepare(`INSERT INTO batches (id, ${names.join(', ')}) VALUES (?, ${names.map(() => '?').join(', ')})`)
     .bind(id, ...Object.values(values))
     .run();
   const batch = await getBatch(db, id);
-  await auditStatement(db, { batchId: id, admin, action: 'create', changes: diff({}, batch) }).run();
+  await recordAudit(db, { batchId: id, admin, action: 'create', changes: diff({}, batch) });
   return { batch };
 }
 
@@ -139,6 +159,8 @@ export async function updateBatch(db, id, body, admin) {
   }
 
   values.updated_by = admin?.email || '';
+  const unsupported = await adaptToSchema(db, values, body);
+  if (unsupported) return unsupported;
   const names = Object.keys(values);
   await db
     .prepare(`UPDATE batches SET ${names.map((n) => `${n} = ?`).join(', ')}, updated_at = ${NOW} WHERE id = ?`)
@@ -148,7 +170,7 @@ export async function updateBatch(db, id, body, admin) {
   const changes = diff(before, batch);
   if (Object.keys(changes).length) {
     const onlyToggle = Object.keys(changes).length === 1 && changes.isAvailable;
-    await auditStatement(db, { batchId: id, admin, action: onlyToggle ? 'availability' : 'update', changes }).run();
+    await recordAudit(db, { batchId: id, admin, action: onlyToggle ? 'availability' : 'update', changes });
   }
   return { batch };
 }
@@ -156,14 +178,14 @@ export async function updateBatch(db, id, body, admin) {
 export async function deleteBatch(db, id, admin) {
   const before = await getBatch(db, id);
   if (!before) return { error: 'Batch not found', status: 404 };
-  await db.batch([
-    db.prepare('DELETE FROM batches WHERE id = ?1').bind(id),
-    auditStatement(db, { batchId: id, admin, action: 'delete', changes: diff(before, {}) }),
-  ]);
+  const statements = [db.prepare('DELETE FROM batches WHERE id = ?1').bind(id)];
+  if (await auditLogReady(db)) statements.push(auditStatement(db, { batchId: id, admin, action: 'delete', changes: diff(before, {}) }));
+  await db.batch(statements);
   return { success: true };
 }
 
 export async function listAudit(db, { batchId, limit = 50 } = {}) {
+  if (!(await auditLogReady(db))) return [];
   const n = Math.min(Math.max(Number.parseInt(limit, 10) || 50, 1), 200);
   const query = batchId
     ? db.prepare('SELECT * FROM batch_audit_log WHERE batch_id = ?1 ORDER BY created_at DESC LIMIT ?2').bind(batchId, n)

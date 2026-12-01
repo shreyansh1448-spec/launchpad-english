@@ -166,3 +166,6 @@ main:focus{outline:none;}
 .nav a.btn,.nav a.btn:hover,.nav a.btn.active{color:#fff;}
 .nav a.btn::after{display:none;}
 .nav a.btn:hover{background:var(--primary-dark);}
+
+/*========== migration notice (admin) ==========*/
+.slot-migration-cmd{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid var(--border);color:var(--text);font-size:.8125rem;white-space:pre-wrap;word-break:break-all;}

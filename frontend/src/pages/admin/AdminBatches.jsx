@@ -33,6 +33,7 @@ export default function AdminBatches() {
   const [courses, setCourses] = useState([]);
   const [audit, setAudit] = useState([]);
   const [auditError, setAuditError] = useState('');
+  const [schema, setSchema] = useState(null); // { migrated, columns, auditLog }
 
   const loadAudit = useCallback(() => {
     api.admin
@@ -46,6 +47,7 @@ export default function AdminBatches() {
 
   useEffect(() => {
     api.admin.listCourses().then(setCourses).catch(() => setCourses([]));
+    api.admin.slotStatus().then(setSchema).catch(() => setSchema(null));
     loadAudit();
   }, [loadAudit]);
 
@@ -60,6 +62,14 @@ export default function AdminBatches() {
           </p>
         </div>
       </div>
+      {schema && !schema.migrated && (
+        <div className="form-alert warning" role="alert">
+          <strong>Database update needed.</strong> The class-availability migration (<code>0003</code>) has not been applied to this website's database yet,
+          so the Available / Unavailable switches, seat capacity and the change log are switched off. Timings can still be edited. Run this once, then
+          reload this page:
+          <pre className="slot-migration-cmd">npx wrangler d1 execute launchpad-english --file=../db/migrations/0003_class_availability.sql --remote</pre>
+        </div>
+      )}
       <div className="admin-panel">
         <BatchManager courses={courses} onChange={loadAudit} />
       </div>
