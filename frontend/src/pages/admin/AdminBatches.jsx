@@ -33,7 +33,9 @@ export default function AdminBatches() {
   const [courses, setCourses] = useState([]);
   const [audit, setAudit] = useState([]);
   const [auditError, setAuditError] = useState('');
-  const [schema, setSchema] = useState(null); // { migrated, columns, auditLog }
+  const [schema, setSchema] = useState(null); // { migrated, columns, auditLog, missingColumns }
+  const [applying, setApplying] = useState(false);
+  const [applyResult, setApplyResult] = useState(null); // { ok, text }
 
   const loadAudit = useCallback(() => {
     api.admin
@@ -51,6 +53,30 @@ export default function AdminBatches() {
     loadAudit();
   }, [loadAudit]);
 
+  async function applyMigration() {
+    const ok = window.confirm(
+      'Apply the class-availability database update?\n\nThis only adds new columns, fills in start/end times from the existing batch times, and creates a change-log table. No existing batch, course, price or order is changed or deleted. It is safe to run more than once.'
+    );
+    if (!ok) return;
+    setApplying(true);
+    setApplyResult(null);
+    try {
+      const res = await api.admin.applySlotMigration();
+      setSchema(res.status);
+      setApplyResult({
+        ok: res.status.migrated,
+        text: res.status.migrated
+          ? `Database updated${res.applied.length ? ` (${res.applied.join(', ')})` : ''}. Reloading…`
+          : 'The update ran but the database still looks incomplete - please tell your developer.',
+      });
+      if (res.status.migrated) setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+      setApplyResult({ ok: false, text: err.message });
+    } finally {
+      setApplying(false);
+    }
+  }
+
   return (
     <div className="cms-page">
       <div className="cms-page-head">
@@ -65,9 +91,22 @@ export default function AdminBatches() {
       {schema && !schema.migrated && (
         <div className="form-alert warning" role="alert">
           <strong>Database update needed.</strong> The class-availability migration (<code>0003</code>) has not been applied to this website's database yet,
-          so the Available / Unavailable switches, seat capacity and the change log are switched off. Timings can still be edited. Run this once, then
-          reload this page:
-          <pre className="slot-migration-cmd">npx wrangler d1 execute launchpad-english --file=../db/migrations/0003_class_availability.sql --remote</pre>
+          so the Available / Unavailable switches, seat capacity and the change log are switched off. Timings can still be edited.
+          {schema.missingColumns?.length > 0 && (
+            <p className="slot-migration-missing">
+              Missing in this database: {schema.missingColumns.join(', ')}
+              {!schema.auditLog ? ', change-log table' : ''}.
+            </p>
+          )}
+          <p className="slot-migration-help">Click the button to apply the update to this website's database. It is additive and safe to repeat.</p>
+          <button type="button" className="btn btn-sm" onClick={applyMigration} disabled={applying}>
+            {applying ? <span className="spinner" /> : <><i className="fas fa-database" /> Apply database update</>}
+          </button>
+          {applyResult && (
+            <p className={`slot-migration-result ${applyResult.ok ? 'ok' : 'bad'}`} role="status">
+              {applyResult.text}
+            </p>
+          )}
         </div>
       )}
       <div className="admin-panel">

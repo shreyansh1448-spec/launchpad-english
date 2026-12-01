@@ -20,7 +20,7 @@ import { rateLimit } from '../lib/rateLimit.js';
 import { serializeBatch } from '../lib/serialize.js';
 import { MODES, createBatch, updateBatch, deleteBatch, listAudit } from '../lib/batchStore.js';
 import { findPublished } from './courses.js';
-import { availabilityColumnsReady, migrationStatus } from '../lib/schema.js';
+import { availabilityColumnsReady, migrationStatus, applyAvailabilityMigration } from '../lib/schema.js';
 
 const SLUG_RE = /^[a-z0-9-]{1,120}$/;
 const ORDER = "ORDER BY mode, day_type, CASE WHEN start_time = '' THEN 1 ELSE 0 END, start_time, display_order, time_label";
@@ -107,6 +107,20 @@ async function resolveCourseId(db, value) {
 
 // GET /api/admin/class-availability/status -> whether migration 0003 has been applied.
 adminAvailability.get('/status', canRead, async (c) => c.json(await migrationStatus(c.env.DB)));
+
+// POST /api/admin/class-availability/migrate (admin role) -> applies whatever part of
+// migration 0003 is missing, through this deployment's own DB binding. Idempotent and
+// additive: nothing is deleted or overwritten. Returns what was applied + the new status.
+adminAvailability.post('/migrate', canWrite, rateLimit({ scope: 'admin-migrate', limit: 5 }), async (c) => {
+  try {
+    const result = await applyAvailabilityMigration(c.env.DB);
+    console.log(`class-availability migration applied by ${c.get('admin')?.email}: ${result.applied.join(', ') || 'nothing to do'}`);
+    return c.json(result);
+  } catch (err) {
+    console.error('class-availability migration failed', err);
+    return c.json({ error: `The database update failed: ${err.message || err}` }, 500);
+  }
+});
 
 adminAvailability.get('/audit', canRead, async (c) => {
   return c.json(await listAudit(c.env.DB, { batchId: c.req.query('slotId'), limit: c.req.query('limit') }));

@@ -169,3 +169,9 @@ main:focus{outline:none;}
 
 /*========== migration notice (admin) ==========*/
 .slot-migration-cmd{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid var(--border);color:var(--text);font-size:.8125rem;white-space:pre-wrap;word-break:break-all;}
+
+.slot-migration-missing{margin:10px 0 4px;font-weight:600;}
+.slot-migration-help{margin:4px 0 12px;font-size:.875rem;}
+.slot-migration-result{margin:12px 0 0;font-weight:600;}
+.slot-migration-result.ok{color:#15803D;}
+.slot-migration-result.bad{color:var(--danger);}
