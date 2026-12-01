@@ -187,6 +187,14 @@ refuses unavailable batches.
 
 Roles live in `admins.role` (`admin` = full access, `viewer` = read-only).
 
+**Deploying before the migration:** if the code is live but migration `0003`
+has not been run, the site keeps working on the old schema (dashboard,
+checkout, course pages and the availability API all fall back; every batch is
+treated as available) and **Admin → Class Availability** shows a notice with
+the command to run. Availability switches, seat capacity and the change log stay
+off until the migration is applied - no redeploy is needed afterwards.
+`GET /api/admin/class-availability/status` reports the current state.
+
 ## 7. SEO
 
 - Every HTML URL gets its own server-rendered title, description, canonical,
