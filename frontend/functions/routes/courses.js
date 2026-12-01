@@ -276,18 +276,14 @@ app.post('/admin/id/:id/duplicate', requireAdmin, async (c) => {
   ];
   const { results: batches } = await db.prepare('SELECT * FROM batches WHERE course_id = ?1').bind(src.id).all();
   for (const b of batches) {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO batches (id, course_id, mode, day_type, time_label, classroom, seats_available, start_date, status, display_order,
-             is_available, start_time, end_time, seat_capacity)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
-        )
-        .bind(
-          crypto.randomUUID(), id, b.mode, b.day_type, b.time_label, b.classroom, b.seats_available, b.start_date, b.status, b.display_order,
-          b.is_available ?? 1, b.start_time || '', b.end_time || '', b.seat_capacity ?? null
-        )
-    );
+    const cols = ['id', 'course_id', 'mode', 'day_type', 'time_label', 'classroom', 'seats_available', 'start_date', 'status', 'display_order'];
+    const vals = [crypto.randomUUID(), id, b.mode, b.day_type, b.time_label, b.classroom, b.seats_available, b.start_date, b.status, b.display_order];
+    // Availability columns exist only after migration 0003.
+    if ('is_available' in b) {
+      cols.push('is_available', 'start_time', 'end_time', 'seat_capacity');
+      vals.push(b.is_available ?? 1, b.start_time || '', b.end_time || '', b.seat_capacity ?? null);
+    }
+    statements.push(db.prepare(`INSERT INTO batches (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).bind(...vals));
   }
   await db.batch(statements);
 

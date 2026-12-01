@@ -151,6 +151,7 @@ export const api = {
     createSlot: (payload) => adminRequest('/admin/class-availability', { method: 'POST', body: JSON.stringify(payload) }),
     updateSlot: (id, payload) => adminRequest(`/admin/class-availability/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
     deleteSlot: (id) => adminRequest(`/admin/class-availability/${id}`, { method: 'DELETE' }),
+    slotStatus: () => adminRequest('/admin/class-availability/status'),
     slotAudit: (slotId, limit = 30) =>
       adminRequest(`/admin/class-availability/audit?limit=${limit}${slotId ? `&slotId=${encodeURIComponent(slotId)}` : ''}`),
 

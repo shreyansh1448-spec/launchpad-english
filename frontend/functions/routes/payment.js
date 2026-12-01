@@ -90,11 +90,13 @@ app.post('/create-order', async (c) => {
     if (!course[`offer_${mode}`]) return c.json({ error: `This course isn't available ${mode} right now` }, 400);
 
     // Batch must belong to this course (or be an all-course slot) in the same mode, and be bookable.
-    const { results: batches } = await c.env.DB.prepare(
-      "SELECT * FROM batches WHERE (course_id = ?1 OR course_id IS NULL) AND mode = ?2 AND is_available = 1 AND status IN ('open', 'filling') AND (seats_available IS NULL OR seats_available > 0)"
+    const { results: allBatches } = await c.env.DB.prepare(
+      "SELECT * FROM batches WHERE (course_id = ?1 OR course_id IS NULL) AND mode = ?2 AND status IN ('open', 'filling') AND (seats_available IS NULL OR seats_available > 0)"
     )
       .bind(course.id, mode)
       .all();
+    // is_available only exists after migration 0003; rows without it count as available.
+    const batches = allBatches.filter((b) => b.is_available === undefined || b.is_available === 1);
     let batch = null;
     if (batchId) {
       batch = batches.find((b) => b.id === batchId);
