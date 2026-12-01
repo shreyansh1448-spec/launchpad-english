@@ -69,8 +69,12 @@ app.get('/admin/all', requireAdmin, async (c) => {
 // GET /api/blog/:slug -> public single post
 app.get('/:slug', async (c) => {
   try {
-    const row = await c.env.DB.prepare('SELECT * FROM blog_posts WHERE slug = ?1 AND active = 1')
-      .bind(c.req.param('slug'))
+    // A few imported WordPress slugs are stored percent-encoded (they began
+    // with an emoji, e.g. "%f0%9f%91%89-best-..."); the router hands us the
+    // decoded form, so try the re-encoded spelling too.
+    const slug = c.req.param('slug');
+    const row = await c.env.DB.prepare('SELECT * FROM blog_posts WHERE slug IN (?1, ?2) AND active = 1')
+      .bind(slug, encodeURIComponent(slug).toLowerCase())
       .first();
     if (!row) return c.json({ error: 'Post not found' }, 404);
     return c.json(serializeBlogPost(row));

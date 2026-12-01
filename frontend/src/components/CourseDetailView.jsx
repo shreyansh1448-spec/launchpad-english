@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Breadcrumbs from './Breadcrumbs.jsx';
 import CourseImage from './CourseImage.jsx';
 import PriceTag from './PriceTag.jsx';
-import BatchTimings from './BatchTimings.jsx';
+import ClassAvailability, { toPublicSlot } from './ClassAvailability.jsx';
 import CourseListingCard from './CourseListingCard.jsx';
 import ReviewList from './ReviewList.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
@@ -265,7 +265,15 @@ export default function CourseDetailView({ course, mode, related = [], siteConte
           <section id="batches" className="cd-section">
             <h2>{meta.label} Batch Timings</h2>
             <p className="muted">Choose a slot to enroll directly in that batch.</p>
-            <BatchTimings batches={batches} modes={[mode]} onSelect={(b) => enroll(b._id)} />
+            <ClassAvailability
+              course={course.slug}
+              courseTitle={course.title}
+              mode={mode}
+              initialSlots={batches.map(toPublicSlot)}
+              live={!preview}
+              onEnroll={preview ? undefined : enroll}
+              whatsapp={siteContent?.whatsapp}
+            />
           </section>
 
           {(instructor.name || instructor.bio) && (

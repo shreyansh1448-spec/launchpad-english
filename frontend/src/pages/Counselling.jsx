@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Reveal from '../components/Reveal.jsx';
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 const FEATURES = [
   { icon: '🎯', title: 'Free Career Counselling', text: 'A completely free session to understand your goals and recommend the right path forward.' },
@@ -18,6 +21,7 @@ const FEATURES = [
 ];
 
 export default function Counselling() {
+  usePageSeo('counselling');
   const [content, setContent] = useState(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -60,6 +64,7 @@ export default function Counselling() {
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('counselling')} light />
           <h1>Free Career &amp; Course Counselling</h1>
           <p>Not sure which course fits you best? Get free, one-to-one guidance from our counselling team.</p>
           <div className="hero-cta" style={{ justifyContent: 'center', marginTop: 24 }}>

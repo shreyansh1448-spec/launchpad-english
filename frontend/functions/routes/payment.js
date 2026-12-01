@@ -91,7 +91,7 @@ app.post('/create-order', async (c) => {
 
     // Batch must belong to this course (or be an all-course slot) in the same mode, and be bookable.
     const { results: batches } = await c.env.DB.prepare(
-      "SELECT * FROM batches WHERE (course_id = ?1 OR course_id IS NULL) AND mode = ?2 AND status IN ('open', 'filling') AND (seats_available IS NULL OR seats_available > 0)"
+      "SELECT * FROM batches WHERE (course_id = ?1 OR course_id IS NULL) AND mode = ?2 AND is_available = 1 AND status IN ('open', 'filling') AND (seats_available IS NULL OR seats_available > 0)"
     )
       .bind(course.id, mode)
       .all();

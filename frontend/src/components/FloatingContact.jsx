@@ -1,15 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import React from 'react';
+import useSiteContent from '../hooks/useSiteContent.js';
 
 // Site-wide floating action buttons, fixed bottom-right on every page -
 // WhatsApp (green) above Call (blue). Numbers come from SiteContent so
 // they stay in sync with the rest of the site.
 export default function FloatingContact() {
-  const [content, setContent] = useState(null);
-
-  useEffect(() => {
-    api.getSiteContent().then(setContent).catch(() => setContent(null));
-  }, []);
+  const content = useSiteContent();
 
   const phone = content?.phone || '+91 98105 72736';
   const whatsapp = content?.whatsapp || '919810572736';

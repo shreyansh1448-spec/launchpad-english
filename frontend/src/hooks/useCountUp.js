@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 // Animates a number counting up from 0 to `target` once the element enters
-// view. Renders `target` immediately if IntersectionObserver isn't available.
+// view. Renders `target` immediately if IntersectionObserver isn't available
+// or the visitor prefers reduced motion.
 export default function useCountUp(target, { duration = 1200 } = {}) {
   const ref = useRef(null);
   const [value, setValue] = useState(0);
@@ -9,7 +10,8 @@ export default function useCountUp(target, { duration = 1200 } = {}) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof IntersectionObserver === 'undefined') {
       setValue(target);
       return;
     }

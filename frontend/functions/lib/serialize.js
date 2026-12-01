@@ -75,8 +75,21 @@ function serializeBatch(row) {
     startDate: row.start_date,
     status: row.status,
     displayOrder: row.display_order,
-    // Bookable = open/filling and not sold out.
-    bookable: (row.status === 'open' || row.status === 'filling') && (row.seats_available === null || row.seats_available > 0),
+    // Columns added by migration 0003 - defaulted so the API still works on
+    // a database that hasn't been migrated yet.
+    isAvailable: row.is_available === undefined ? true : !!row.is_available,
+    startTime: row.start_time || '',
+    endTime: row.end_time || '',
+    seatCapacity: row.seat_capacity ?? null,
+    updatedBy: row.updated_by || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    // Bookable = the admin's Available switch is on, status is open/filling,
+    // and it isn't sold out. This is the ONLY availability the website shows.
+    bookable:
+      (row.is_available === undefined || !!row.is_available) &&
+      (row.status === 'open' || row.status === 'filling') &&
+      (row.seats_available === null || row.seats_available === undefined || row.seats_available > 0),
   };
 }
 

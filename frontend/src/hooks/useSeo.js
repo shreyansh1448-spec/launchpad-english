@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 
 // Must match the defaults in index.html - restored when a page that set its
 // own SEO tags unmounts, so e.g. /about never keeps a course's canonical URL.
-const DEFAULT_TITLE = 'Launch Pad English - Spoken English, IELTS & PTE Coaching in Delhi';
+const DEFAULT_TITLE = 'English Speaking Institute in Delhi | Spoken English, IELTS & PTE - Launch Pad English';
 const DEFAULT_DESCRIPTION =
-  'Join Launch Pad English for expert Spoken English, IELTS and PTE training - online and offline batches in South Delhi.';
+  'Launch Pad English is an English speaking institute in Green Park, South Delhi - spoken English, IELTS and PTE coaching in live online and classroom batches.';
 
 function addTag(tag, attrs, text) {
   const el = document.createElement(tag);
@@ -38,17 +38,21 @@ export default function useSeo(seo, jsonLd = []) {
     document.title = seo.title;
     setDescription(seo.description);
     clearTags();
-    addTag('link', { rel: 'canonical', href: seo.canonical });
+    if (seo.canonical) addTag('link', { rel: 'canonical', href: seo.canonical });
     const og = {
       'og:type': seo.ogType || 'website',
       'og:site_name': 'Launch Pad English',
       'og:title': seo.ogTitle,
       'og:description': seo.ogDescription,
       'og:url': seo.canonical,
+      'og:locale': 'en_IN',
       'og:image': seo.ogImage,
     };
     for (const [property, content] of Object.entries(og)) if (content) addTag('meta', { property, content });
     addTag('meta', { name: 'twitter:card', content: 'summary_large_image' });
+    if (seo.ogTitle) addTag('meta', { name: 'twitter:title', content: seo.ogTitle });
+    if (seo.ogDescription) addTag('meta', { name: 'twitter:description', content: seo.ogDescription });
+    if (seo.ogImage) addTag('meta', { name: 'twitter:image', content: seo.ogImage });
     if (seo.keywords) addTag('meta', { name: 'keywords', content: seo.keywords });
     if (seo.noindex) addTag('meta', { name: 'robots', content: 'noindex' });
     for (const block of jsonLd) addTag('script', { type: 'application/ld+json' }, JSON.stringify(block));

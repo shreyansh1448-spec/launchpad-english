@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import FloatingContact from './components/FloatingContact.jsx';
@@ -17,22 +17,23 @@ import Contact from './pages/Contact.jsx';
 import PrivacyPolicy from './pages/PrivacyPolicy.jsx';
 import TermsConditions from './pages/TermsConditions.jsx';
 import CancellationRefundPolicy from './pages/CancellationRefundPolicy.jsx';
-import RequireAdmin from './admin/RequireAdmin.jsx';
-import AdminLogin from './pages/admin/AdminLogin.jsx';
-import AdminLayout from './pages/admin/AdminLayout.jsx';
-import AdminDashboard from './pages/admin/AdminDashboard.jsx';
-import AdminCourses from './pages/admin/AdminCourses.jsx';
-import AdminCourseEditor from './pages/admin/AdminCourseEditor.jsx';
-import AdminBatches from './pages/admin/AdminBatches.jsx';
-import AdminStudents from './pages/admin/AdminStudents.jsx';
-import AdminSiteContent from './pages/admin/AdminSiteContent.jsx';
-import AdminHomePage from './pages/admin/AdminHomePage.jsx';
-import AdminGallery from './pages/admin/AdminGallery.jsx';
-import AdminBlog from './pages/admin/AdminBlog.jsx';
-import AdminReviews from './pages/admin/AdminReviews.jsx';
-import AdminLeads from './pages/admin/AdminLeads.jsx';
-import AdminOrders from './pages/admin/AdminOrders.jsx';
-import AdminAccount from './pages/admin/AdminAccount.jsx';
+import NotFound from './pages/NotFound.jsx';
+const RequireAdmin = lazy(() => import('./admin/RequireAdmin.jsx'));
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin.jsx'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
+const AdminCourses = lazy(() => import('./pages/admin/AdminCourses.jsx'));
+const AdminCourseEditor = lazy(() => import('./pages/admin/AdminCourseEditor.jsx'));
+const AdminBatches = lazy(() => import('./pages/admin/AdminBatches.jsx'));
+const AdminStudents = lazy(() => import('./pages/admin/AdminStudents.jsx'));
+const AdminSiteContent = lazy(() => import('./pages/admin/AdminSiteContent.jsx'));
+const AdminHomePage = lazy(() => import('./pages/admin/AdminHomePage.jsx'));
+const AdminGallery = lazy(() => import('./pages/admin/AdminGallery.jsx'));
+const AdminBlog = lazy(() => import('./pages/admin/AdminBlog.jsx'));
+const AdminReviews = lazy(() => import('./pages/admin/AdminReviews.jsx'));
+const AdminLeads = lazy(() => import('./pages/admin/AdminLeads.jsx'));
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders.jsx'));
+const AdminAccount = lazy(() => import('./pages/admin/AdminAccount.jsx'));
 
 export default function App() {
   const location = useLocation();
@@ -49,8 +50,21 @@ export default function App() {
 
   return (
     <>
+      {!isAdmin && (
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('main-content')?.focus();
+          }}
+        >
+          Skip to main content
+        </a>
+      )}
       {!isAdmin && <Header />}
-      <main>
+      <main id="main-content" tabIndex={-1}>
+        <Suspense fallback={<p className="center muted section">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -76,7 +90,8 @@ export default function App() {
               <Route path="courses" element={<AdminCourses />} />
               <Route path="courses/new" element={<AdminCourseEditor />} />
               <Route path="courses/:id" element={<AdminCourseEditor />} />
-              <Route path="batches" element={<AdminBatches />} />
+              <Route path="class-availability" element={<AdminBatches />} />
+              <Route path="batches" element={<Navigate to="/admin/class-availability" replace />} />
               <Route path="students" element={<AdminStudents />} />
               <Route path="site-content" element={<AdminSiteContent />} />
               <Route path="home-page" element={<AdminHomePage />} />
@@ -89,8 +104,9 @@ export default function App() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
       {!isAdmin && <Footer />}
       {!isAdmin && <FloatingContact />}

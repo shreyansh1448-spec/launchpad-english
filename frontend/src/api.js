@@ -48,10 +48,32 @@ function readAsDataUrl(file) {
   });
 }
 
+// Header, Footer and page bodies all ask for the course list; share one
+// in-flight/recent response per page view instead of refetching it.
+const memo = new Map();
+function cached(key, fn, ttlMs = 60_000) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.promise;
+  const promise = fn().catch((err) => {
+    memo.delete(key);
+    throw err;
+  });
+  memo.set(key, { promise, at: Date.now() });
+  return promise;
+}
+
 export const api = {
-  getCourses: (mode) => request(`/courses${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`),
+  getCourses: (mode) => cached(`courses:${mode || ''}`, () => request(`/courses${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`)),
   getCourse: (slug) => request(`/courses/${encodeURIComponent(slug)}`),
   getBatches: (mode) => request(`/batches${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`),
+  // Live class availability (read-only). Without `course`, returns the shared
+  // "all courses" timetable; with it, that course's own + shared slots.
+  getClassAvailability: ({ course, mode } = {}) => {
+    const q = new URLSearchParams();
+    if (course) q.set('course', course);
+    if (mode) q.set('mode', mode);
+    return request(`/public/class-availability${q.toString() ? `?${q}` : ''}`);
+  },
 
   sendOtp: (phone) => request('/otp/send', { method: 'POST', body: JSON.stringify({ phone }) }),
   verifyOtp: (phone, otp) => request('/otp/verify', { method: 'POST', body: JSON.stringify({ phone, otp }) }),
@@ -117,6 +139,20 @@ export const api = {
     createBatch: (payload) => adminRequest('/batches', { method: 'POST', body: JSON.stringify(payload) }),
     updateBatch: (id, payload) => adminRequest(`/batches/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
     deleteBatch: (id) => adminRequest(`/batches/${id}`, { method: 'DELETE' }),
+
+    // Class availability (same batch rows; every change is audit-logged).
+    // course: a course id/slug, 'shared' for all-course slots, or '' for every slot.
+    listSlots: ({ course, mode } = {}) => {
+      const q = new URLSearchParams();
+      if (course) q.set('course', course);
+      if (mode) q.set('mode', mode);
+      return adminRequest(`/admin/class-availability${q.toString() ? `?${q}` : ''}`);
+    },
+    createSlot: (payload) => adminRequest('/admin/class-availability', { method: 'POST', body: JSON.stringify(payload) }),
+    updateSlot: (id, payload) => adminRequest(`/admin/class-availability/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+    deleteSlot: (id) => adminRequest(`/admin/class-availability/${id}`, { method: 'DELETE' }),
+    slotAudit: (slotId, limit = 30) =>
+      adminRequest(`/admin/class-availability/audit?limit=${limit}${slotId ? `&slotId=${encodeURIComponent(slotId)}` : ''}`),
 
     // Images are resized in the browser first (see lib/image.js), then stored
     // in D1 and served from /api/media/:id.

@@ -2,6 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
 import SectionImage from '../components/SectionImage.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 const VALUES = [
   { icon: '🎯', title: 'Excellence', text: '100% result-assured teaching, refined over 15+ years of classroom experience.' },
@@ -20,10 +23,12 @@ const MILESTONES = [
 ];
 
 export default function About() {
+  usePageSeo('about');
   return (
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('about')} light />
           <h1>About Us</h1>
           <p>Welcome to LAUNCH PAD - building fluency, confidence and global opportunity since 2010.</p>
         </div>
@@ -48,7 +53,7 @@ export default function About() {
               the requirement of providing English-speaking skilled workers by 2030.
             </p>
           </div>
-          <SectionImage src="/images/trainer-classroom-london.png" alt="Launch Pad English trainer teaching a spoken English class" />
+          <SectionImage src="/images/trainer-classroom-london.webp" alt="Launch Pad English trainer teaching a spoken English class" />
         </div>
       </Reveal>
 

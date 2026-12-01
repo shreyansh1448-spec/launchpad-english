@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { MODE_META, coursePath, offersMode, shortTitle } from '../../shared/course.js';
+import useSiteContent from '../hooks/useSiteContent.js';
 
 const SOCIAL_ICONS = [
   { key: 'instagram', iconClass: 'fa-instagram', label: 'Instagram' },
@@ -13,11 +14,10 @@ const SOCIAL_ICONS = [
 
 export default function Footer() {
   const [logoFailed, setLogoFailed] = useState(false);
-  const [content, setContent] = useState(null);
+  const content = useSiteContent();
   const [courses, setCourses] = useState([]);
 
   useEffect(() => {
-    api.getSiteContent().then(setContent).catch(() => setContent(null));
     api.getCourses().then(setCourses).catch(() => setCourses([]));
   }, []);
 
@@ -30,14 +30,17 @@ export default function Footer() {
           <div>
             {!logoFailed && (
               <img
-                src="/images/logo.png"
+                src="/images/logo-header.webp"
                 alt="Launch Pad English"
                 className="footer-logo"
+                width="210"
+                height="44"
+                loading="lazy"
                 onError={() => setLogoFailed(true)}
               />
             )}
             <h4>Launch Pad English</h4>
-            <p style={{ color: '#b9c9ea', fontSize: 14 }}>
+            <p style={{ color: '#b9c9ea', fontSize: '0.875rem' }}>
               At Launch Pad English, we make English learning fun and effective. Spoken English, IELTS &amp; PTE
               coaching - online and offline - in South Delhi.
             </p>
@@ -65,7 +68,8 @@ export default function Footer() {
             <Link to="/blog">Blogs</Link>
             <Link to="/faqs">FAQs</Link>
             <Link to="/contact">Contact</Link>
-            <Link to="/admin/login">Admin</Link>
+            <Link to="/#batch-timings">Class Timings</Link>
+            <Link to="/admin/login" rel="nofollow">Admin</Link>
           </div>
           <div>
             <h4>Contact</h4>

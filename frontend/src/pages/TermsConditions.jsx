@@ -1,4 +1,7 @@
 import React from 'react';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 const TERMS = [
   'By accessing or using the Launch Pad English website, you agree to comply with these Terms & Conditions.',
@@ -18,10 +21,12 @@ const TERMS = [
 ];
 
 export default function TermsConditions() {
+  usePageSeo('terms');
   return (
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('terms')} light />
           <h1>Terms &amp; Conditions</h1>
           <p>Please read these terms carefully before using our website or services.</p>
         </div>

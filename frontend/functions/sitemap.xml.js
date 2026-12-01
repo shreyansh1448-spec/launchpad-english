@@ -2,7 +2,11 @@
 // courses, blog posts and slug changes appear without a redeploy.
 import { coursePath } from '../shared/course.js';
 
-const STATIC_PATHS = ['/', '/about', '/online-courses', '/offline-courses', '/counselling', '/blog', '/faqs', '/contact', '/gallery'];
+// Only indexable, canonical URLs (no admin, no query strings, no redirects).
+const STATIC_PATHS = [
+  '/', '/about', '/online-courses', '/offline-courses', '/counselling', '/blog', '/faqs', '/contact', '/gallery',
+  '/privacy-policy', '/terms-and-conditions', '/cancellation-refund-policy',
+];
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

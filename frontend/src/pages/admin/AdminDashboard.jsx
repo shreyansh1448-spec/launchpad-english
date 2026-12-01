@@ -27,7 +27,7 @@ export default function AdminDashboard() {
         { label: 'Total Courses', value: data.totalCourses, icon: 'fa-book-open', to: '/admin/courses', sub: `${data.publishedCourses} published` },
         { label: 'Online Courses', value: data.onlineCourses, icon: 'fa-laptop', to: '/admin/courses?mode=online' },
         { label: 'Offline Courses', value: data.offlineCourses, icon: 'fa-chalkboard-user', to: '/admin/courses?mode=offline' },
-        { label: 'Active Batches', value: data.activeBatches, icon: 'fa-clock', to: '/admin/batches' },
+        { label: 'Active Batches', value: data.activeBatches, icon: 'fa-clock', to: '/admin/class-availability' },
         { label: 'Total Enrollments', value: data.totalEnrollments, icon: 'fa-user-graduate', to: '/admin/students' },
         { label: 'Total Revenue', value: rupees(data.totalRevenue), icon: 'fa-indian-rupee-sign', to: '/admin/orders?status=paid' },
       ]
@@ -44,7 +44,7 @@ export default function AdminDashboard() {
           <Link className="btn btn-sm" to="/admin/courses/new">
             <i className="fas fa-plus" /> Add Course
           </Link>
-          <Link className="btn btn-sm btn-outline" to="/admin/batches">
+          <Link className="btn btn-sm btn-outline" to="/admin/class-availability">
             <i className="fas fa-clock" /> Manage Batches
           </Link>
         </div>

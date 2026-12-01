@@ -10,6 +10,7 @@ CREATE TABLE admins (
   password_salt TEXT NOT NULL,
   reset_token_hash TEXT NOT NULL DEFAULT '',
   reset_token_expiry TEXT,
+  role TEXT NOT NULL DEFAULT 'admin',   -- 'admin' (full access) | 'viewer' (read-only)
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -81,10 +82,28 @@ CREATE TABLE batches (
   start_date TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'filling', 'full', 'closed')),
   display_order INTEGER NOT NULL DEFAULT 0,
+  is_available INTEGER NOT NULL DEFAULT 1,  -- admin Available/Unavailable switch
+  start_time TEXT NOT NULL DEFAULT '',      -- 24h HH:MM
+  end_time TEXT NOT NULL DEFAULT '',        -- 24h HH:MM
+  seat_capacity INTEGER,                    -- optional total seats (seats_available = remaining)
+  updated_by TEXT NOT NULL DEFAULT '',      -- email of the admin who last changed it
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX idx_batches_course_mode ON batches(course_id, mode);
+
+-- Audit trail for every batch create/update/availability toggle/delete.
+CREATE TABLE batch_audit_log (
+  id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL,
+  admin_id TEXT NOT NULL DEFAULT '',
+  admin_email TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL CHECK (action IN ('create', 'update', 'availability', 'delete')),
+  changes TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX idx_batch_audit_batch ON batch_audit_log(batch_id, created_at);
+CREATE INDEX idx_batch_audit_created ON batch_audit_log(created_at);
 
 -- Admin-uploaded images, served from /api/media/:id.
 CREATE TABLE media (

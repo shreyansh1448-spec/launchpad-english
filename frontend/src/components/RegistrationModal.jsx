@@ -138,7 +138,7 @@ export default function RegistrationModal({ course: initialCourse, mode, initial
               {paidOrder?.confirmationSent ? ` A confirmation has been sent to ${email}.` : ' Our team will call you shortly with joining details.'}
             </p>
             <div className="form-alert success">Payment ID: {paidOrder?.razorpayPaymentId || '—'}</div>
-            <p className="muted" style={{ fontSize: 13.5 }}>
+            <p className="muted" style={{ fontSize: '0.844rem' }}>
               You can now write a verified review for this course from the Home page - just enter this phone number or
               email when prompted.
             </p>

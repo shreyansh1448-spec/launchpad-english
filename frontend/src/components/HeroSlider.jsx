@@ -16,7 +16,7 @@ const DEFAULT_SLIDES = [
       'Flexible Batches',
       'Weekday & Weekend',
     ],
-    imageUrl: '/images/launchpad-banner.jfif',
+    imageUrl: '/images/launchpad-banner.webp',
     ctaText: 'Join Now',
     ctaLink: '/#courses',
   },
@@ -30,6 +30,7 @@ export default function HeroSlider({ slides }) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
+    if (prefersReducedMotion || data.length < 2) return undefined;
     const t = setInterval(() => setIndex((i) => (i + 1) % data.length), 7000);
     return () => clearInterval(t);
   }, [data.length]);
@@ -37,15 +38,18 @@ export default function HeroSlider({ slides }) {
   const go = (i) => setIndex((i + data.length) % data.length);
 
   return (
-    <section className="hero-slider">
+    <section className="hero-slider" aria-roledescription="carousel" aria-label="Introduction">
       <span className="floating-shape" style={{ width: 160, height: 160, top: '10%', left: '6%', background: 'var(--orange)' }} />
       <span className="floating-shape" style={{ width: 220, height: 220, bottom: '-6%', right: '8%', background: '#fff' }} />
 
       {data.map((slide, i) => (
-        <div key={i} className={`hero-slide ${i === index ? 'active' : ''}`}>
+        <div key={i} className={`hero-slide ${i === index ? 'active' : ''}`} aria-hidden={i === index ? undefined : true} inert={i === index ? undefined : ''}>
           <div className="container">
             <div>
-              <HeroHeading text={slide.heading} active={i === index} />
+              <p className="hero-kicker">
+                <i className="fas fa-location-dot" aria-hidden="true" /> English Speaking Institute in Delhi · Green Park
+              </p>
+              <HeroHeading text={slide.heading} active={i === index} isFirst={i === 0} />
               <p className="lead">{slide.subheading}</p>
               {slide.description && <p className="hero-description">{slide.description}</p>}
 
@@ -115,12 +119,27 @@ function HeroArt({ imageUrl }) {
   const [failed, setFailed] = useState(!imageUrl);
   if (!failed) {
     return (
-      <div className="hero-art hero-art-image">
-        <img src={imageUrl} alt="Launch Pad English students" onError={() => setFailed(true)} />
+      <div className="hero-visual">
+        <span className="hero-visual-ring" aria-hidden="true" />
+        <div className="hero-art hero-art-image">
+          <img
+            src={imageUrl}
+            alt="Students in a spoken English class at Launch Pad English, Delhi"
+            width="640"
+            height="480"
+            fetchpriority="high"
+            decoding="async"
+            onError={() => setFailed(true)}
+          />
+        </div>
+        <p className="hero-visual-badge">
+          <i className="fas fa-chalkboard-user" aria-hidden="true" /> Live online &amp; classroom batches
+        </p>
       </div>
     );
   }
   return (
+    <div className="hero-visual">
     <div className="hero-art glass-card">
       <ul>
         <li><span className="dot" /> 15+ years training students in South Delhi</li>
@@ -129,23 +148,35 @@ function HeroArt({ imageUrl }) {
         <li><span className="dot" /> Certificate + study material on every course</li>
       </ul>
     </div>
+    </div>
   );
 }
 
-// Types the heading out once its slide first becomes active - not on every
-// re-visit, and not for slides that never become active.
-function HeroHeading({ text, active }) {
+// Types the heading out once its slide first becomes active. The real
+// heading always holds the full text (for screen readers and crawlers) and
+// is painted transparent while a decorative, aria-hidden copy types over it,
+// so the typing never shifts layout. Only the first slide is the page's <h1>.
+// Skipped entirely for visitors who prefer reduced motion.
+const prefersReducedMotion =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function HeroHeading({ text, active, isFirst }) {
   const [started, setStarted] = useState(false);
   useEffect(() => {
     if (active) setStarted(true);
   }, [active]);
-  const display = useTypewriter(text, { enabled: started, speed: 28 });
+  const animate = !prefersReducedMotion;
+  const display = useTypewriter(text, { enabled: started && animate, speed: 28 });
+  const typing = animate && display !== text;
+  const Tag = isFirst ? 'h1' : 'p';
   return (
     <div className="hero-heading-stack">
-      <h1 className="hero-heading-ghost" aria-hidden="true">
-        {text}
-      </h1>
-      <h1>{display || ' '}</h1>
+      <Tag className={`hero-title ${typing ? 'is-typing' : ''}`}>{text}</Tag>
+      {typing && (
+        <span className="hero-title hero-title-typed" aria-hidden="true">
+          {display || ' '}
+        </span>
+      )}
     </div>
   );
 }

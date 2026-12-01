@@ -12,6 +12,7 @@ import blogRoutes from './routes/blog.js';
 import batchesRoutes from './routes/batches.js';
 import mediaRoutes from './routes/media.js';
 import dashboardRoutes from './routes/dashboard.js';
+import { publicAvailability, adminAvailability } from './routes/classAvailability.js';
 
 const app = new Hono().basePath('/api');
 
@@ -24,6 +25,8 @@ app.route('/reviews', reviewsRoutes);
 app.route('/leads', leadsRoutes);
 app.route('/gallery', galleryRoutes);
 app.route('/site-content', siteContentRoutes);
+app.route('/public/class-availability', publicAvailability);
+app.route('/admin/class-availability', adminAvailability);
 app.route('/admin', adminAuthRoutes);
 app.route('/blog', blogRoutes);
 app.route('/batches', batchesRoutes);
