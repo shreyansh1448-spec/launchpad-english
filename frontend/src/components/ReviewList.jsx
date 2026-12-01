@@ -56,13 +56,13 @@ export default function ReviewList({ courseSlug }) {
     <div className="review-carousel">
       <div className="review-card" key={r._id}>
         <div className="review-avatar">
-          {r.photoUrl ? <img src={r.photoUrl} alt={r.name} /> : r.name.charAt(0).toUpperCase()}
+          {r.photoUrl ? <img src={r.photoUrl} alt={r.name} loading="lazy" decoding="async" width="56" height="56" /> : r.name.charAt(0).toUpperCase()}
         </div>
         <div>
           <div className="review-name">
             {r.name} {r.featured && <span className="tag" style={{ marginLeft: 8 }}>★ Featured</span>}
           </div>
-          {r.role && <div className="muted" style={{ fontSize: 13.5 }}>{r.role}</div>}
+          {r.role && <div className="muted" style={{ fontSize: '0.844rem' }}>{r.role}</div>}
           <ReviewStars value={r.stars} readOnly />
           {r.text && <p className="review-text">{r.text}</p>}
         </div>

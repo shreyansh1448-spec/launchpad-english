@@ -38,4 +38,20 @@ async function requireAdmin(c, next) {
   }
 }
 
-export { signToken, verifyToken, requireAdmin };
+// Role-based authorisation, used after requireAdmin. A valid JWT alone is not
+// enough: the admin must still exist in the database and hold one of the
+// allowed roles (admins.role, added by migration 0003 - accounts created
+// before that migration have no column and are treated as full 'admin').
+// Sets c.get('admin') = { id, email, role } for audit logging.
+function requireRole(...roles) {
+  return async (c, next) => {
+    const admin = await c.env.DB.prepare('SELECT * FROM admins WHERE id = ?1').bind(c.get('adminId')).first();
+    if (!admin) return c.json({ error: 'Unauthorized' }, 401);
+    const role = admin.role || 'admin';
+    if (!roles.includes(role)) return c.json({ error: 'You do not have permission to do this' }, 403);
+    c.set('admin', { id: admin.id, email: admin.email, role });
+    await next();
+  };
+}
+
+export { signToken, verifyToken, requireAdmin, requireRole };

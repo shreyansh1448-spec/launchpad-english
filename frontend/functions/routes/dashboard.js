@@ -15,7 +15,7 @@ app.get('/', requireAdmin, async (c) => {
               SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS published
        FROM courses`
     ),
-    db.prepare("SELECT COUNT(*) AS active FROM batches WHERE status IN ('open', 'filling')"),
+    db.prepare("SELECT COUNT(*) AS active FROM batches WHERE is_available = 1 AND status IN ('open', 'filling')"),
     db.prepare("SELECT COUNT(*) AS enrollments, COALESCE(SUM(amount), 0) AS revenue FROM orders WHERE status = 'paid'"),
     db.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 6'),
     db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY created_at DESC LIMIT 6"),

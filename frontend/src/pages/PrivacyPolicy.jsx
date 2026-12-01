@@ -1,10 +1,15 @@
 import React from 'react';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 export default function PrivacyPolicy() {
+  usePageSeo('privacy');
   return (
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('privacy')} light />
           <h1>Privacy Policy</h1>
           <p>How we collect, use and protect your information.</p>
         </div>

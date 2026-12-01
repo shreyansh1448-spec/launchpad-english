@@ -1,37 +1,12 @@
 import { Hono } from 'hono';
-import { requireAdmin } from '../lib/auth.js';
+import { requireAdmin, requireRole } from '../lib/auth.js';
+import { rateLimit } from '../lib/rateLimit.js';
+import { createBatch, updateBatch, deleteBatch } from '../lib/batchStore.js';
 import { serializeBatch } from '../lib/serialize.js';
 
 const app = new Hono();
 
-const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 const MODES = ['online', 'offline'];
-const DAY_TYPES = ['weekday', 'weekend', 'daily'];
-const STATUSES = ['open', 'filling', 'full', 'closed'];
-
-// Validates + normalises a batch body. Returns { error } or { values }.
-function normalise(body, existing = {}) {
-  const b = { ...existing, ...body };
-  if (!MODES.includes(b.mode)) return { error: 'Mode must be online or offline' };
-  if (!DAY_TYPES.includes(b.dayType || 'weekday')) return { error: 'Invalid day type' };
-  if (!STATUSES.includes(b.status || 'open')) return { error: 'Invalid status' };
-  if (!String(b.timeLabel || '').trim()) return { error: 'Batch time is required' };
-  const seats = b.seatsAvailable === '' || b.seatsAvailable === null || b.seatsAvailable === undefined ? null : Number(b.seatsAvailable);
-  if (seats !== null && (!Number.isInteger(seats) || seats < 0)) return { error: 'Seats must be a whole number' };
-  return {
-    values: {
-      course_id: b.courseId || null,
-      mode: b.mode,
-      day_type: b.dayType || 'weekday',
-      time_label: String(b.timeLabel).trim(),
-      classroom: b.mode === 'offline' ? String(b.classroom || '').trim() : '',
-      seats_available: seats,
-      start_date: String(b.startDate || '').trim(),
-      status: b.status || 'open',
-      display_order: Number.parseInt(b.displayOrder, 10) || 0,
-    },
-  };
-}
 
 // GET /api/batches?mode=online -> bookable, all-course batch slots (Home page).
 app.get('/', async (c) => {
@@ -47,7 +22,7 @@ app.get('/', async (c) => {
 });
 
 // GET /api/batches/admin/all?courseId= (admin) -> every batch, incl. closed.
-app.get('/admin/all', requireAdmin, async (c) => {
+app.get('/admin/all', requireAdmin, requireRole('admin', 'viewer'), async (c) => {
   const courseId = c.req.query('courseId');
   const query = courseId
     ? c.env.DB.prepare('SELECT * FROM batches WHERE course_id = ?1 ORDER BY mode, display_order, time_label').bind(courseId)
@@ -56,42 +31,23 @@ app.get('/admin/all', requireAdmin, async (c) => {
   return c.json(results.map(serializeBatch));
 });
 
+// Writes go through lib/batchStore.js (validation, generated time label,
+// audit log) and need the 'admin' role - the same rules as
+// /api/admin/class-availability.
+const canWrite = [requireAdmin, requireRole('admin'), rateLimit({ scope: 'admin-batches-write', limit: 60 })];
+
+function send(c, result, okStatus = 200) {
+  if (result.error) return c.json({ error: result.error }, result.status);
+  return c.json(result.batch || { success: true }, okStatus);
+}
+
 // POST /api/batches (admin)
-app.post('/', requireAdmin, async (c) => {
-  const { error, values } = normalise(await c.req.json());
-  if (error) return c.json({ error }, 400);
-  if (values.course_id && !(await c.env.DB.prepare('SELECT 1 FROM courses WHERE id = ?1').bind(values.course_id).first())) {
-    return c.json({ error: 'Course not found' }, 400);
-  }
-  const id = crypto.randomUUID();
-  const names = Object.keys(values);
-  await c.env.DB.prepare(`INSERT INTO batches (id, ${names.join(', ')}) VALUES (?, ${names.map(() => '?').join(', ')})`)
-    .bind(id, ...Object.values(values))
-    .run();
-  const row = await c.env.DB.prepare('SELECT * FROM batches WHERE id = ?1').bind(id).first();
-  return c.json(serializeBatch(row), 201);
-});
+app.post('/', ...canWrite, async (c) => send(c, await createBatch(c.env.DB, await c.req.json(), c.get('admin')), 201));
 
 // PUT /api/batches/:id (admin)
-app.put('/:id', requireAdmin, async (c) => {
-  const id = c.req.param('id');
-  const row = await c.env.DB.prepare('SELECT * FROM batches WHERE id = ?1').bind(id).first();
-  if (!row) return c.json({ error: 'Batch not found' }, 404);
-  const { error, values } = normalise(await c.req.json(), serializeBatch(row));
-  if (error) return c.json({ error }, 400);
-  const names = Object.keys(values);
-  await c.env.DB.prepare(`UPDATE batches SET ${names.map((n) => `${n} = ?`).join(', ')}, updated_at = ${NOW} WHERE id = ?`)
-    .bind(...Object.values(values), id)
-    .run();
-  const updated = await c.env.DB.prepare('SELECT * FROM batches WHERE id = ?1').bind(id).first();
-  return c.json(serializeBatch(updated));
-});
+app.put('/:id', ...canWrite, async (c) => send(c, await updateBatch(c.env.DB, c.req.param('id'), await c.req.json(), c.get('admin'))));
 
 // DELETE /api/batches/:id (admin)
-app.delete('/:id', requireAdmin, async (c) => {
-  const result = await c.env.DB.prepare('DELETE FROM batches WHERE id = ?1').bind(c.req.param('id')).run();
-  if (result.meta.changes === 0) return c.json({ error: 'Batch not found' }, 404);
-  return c.json({ success: true });
-});
+app.delete('/:id', ...canWrite, async (c) => send(c, await deleteBatch(c.env.DB, c.req.param('id'), c.get('admin'))));
 
 export default app;

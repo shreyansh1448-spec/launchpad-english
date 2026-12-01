@@ -1,10 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { api } from '../api.js';
 import ContactCard from '../components/ContactCard.jsx';
 import MapEmbed from '../components/MapEmbed.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
+import useSiteContent from '../hooks/useSiteContent.js';
 
 export default function Contact() {
-  const [content, setContent] = useState(null);
+  usePageSeo('contact');
+  const content = useSiteContent();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -13,9 +18,6 @@ export default function Contact() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    api.getSiteContent().then(setContent).catch(() => setContent(null));
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -39,6 +41,7 @@ export default function Contact() {
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('contact')} light />
           <h1>Contact Us</h1>
           <p>Have a question about a course, batch timing, or fee? Reach out - we usually reply within a few hours.</p>
         </div>

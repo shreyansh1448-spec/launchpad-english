@@ -1,0 +1,300 @@
+/* ===========================================================
+   LAUNCHPAD ENGLISH - RESPONSIVE LAYOUT + BACKGROUND SYSTEM
+   Loaded last (main.jsx). Makes every section use the available width at
+   any screen size and any native browser zoom level (zooming out widens
+   the CSS viewport: a 1920px display at 33% zoom is 5818 CSS px wide).
+
+   What restricted the width (measured at 1920px, see README):
+   1. .container{width:min(1280px,92%)} on every section (index.css) - 67% of
+      a 1920 screen at 100% zoom, 22% at 33% zoom. The first redesign raised
+      the cap to 2000/2560px, which was still 34%/44% at 33% zoom.
+   2. ~900 fixed px sizes (type, padding, gaps, readable widths, sidebars,
+      card minimums) that never grew - wide layouts showed small blocks
+      floating in empty space. vite.config.js now emits them as rem and the
+      root font-size below grows on viewports wider than 1920 CSS px.
+   3. Hero columns 1.08fr/.92fr gave the image the smaller column; the old
+      hero was display:flex so its width followed the heading length.
+   4. Card grids with fixed or uncapped column counts.
+
+   Colours: ONLY the existing tokens (--primary #2563EB, --primary-dark
+   #1D4ED8, --secondary #1E40AF, --eyebrow-bg #DBEAFE, --eyebrow-border
+   #BFDBFE, --icon-bg #EFF6FF, --bg-soft #F9FAFB, white, --text #111827,
+   --text-light) plus transparency of those same colours.
+=========================================================== */
+
+/* Root size: the browser default (16px, or whatever the visitor set) up to
+   a 1920 CSS px viewport, then growing ~0.5px per 100px of extra width, max
+   2x. Zooming out still makes text smaller - just less steeply than the
+   layout widens, so pages fill the screen instead of floating in it. */
+html{font-size:clamp(100%,calc(.5vw + 40%),200%);}
+
+:root{
+--gutter:clamp(1rem,4vw,16rem);
+--section-y:clamp(3rem,1.5rem + 2.6vw,8rem);
+--head-gap:clamp(1.75rem,1rem + 1.2vw,4rem);
+--grid-gap:clamp(1rem,.5rem + .8vw,2.25rem);
+--body-size:1rem;
+--radius-xl:clamp(1.1rem,.6rem + .6vw,2rem);
+--brand-a04:rgba(37,99,235,.04);
+--brand-a08:rgba(37,99,235,.08);
+--brand-a12:rgba(37,99,235,.12);
+--brand-a18:rgba(37,99,235,.18);
+}
+
+/*========== containers: fluid, no fixed pixel cap ==========*/
+/* 92% of the viewport on desktop and wider (1766px at 1920, 5354px at a
+   1920 display zoomed to 33%), full width minus 16px gutters on phones. */
+.container,
+.container-wide,
+.hero-slide .container,
+.site-header .container,
+.topbar .container{width:calc(100% - 2 * var(--gutter));max-width:none;margin-inline:auto;}
+section,.site-footer{width:100%;}
+
+/*========== type + readable text widths ==========*/
+body{font-size:var(--body-size);}
+p{font-size:var(--body-size);max-width:75ch;}
+:is(.center,.section-head,.page-hero,.ca-empty,.empty-panel,.not-found,.hero-slide) p{margin-inline:auto;}
+.hero-slide .container > div:first-child p{margin-inline:0;}
+h1{font-size:clamp(2rem,1rem + 2.6vw,5rem);text-wrap:balance;}
+h2{font-size:clamp(1.6rem,.9rem + 1.4vw,3.25rem);text-wrap:balance;}
+h3{font-size:clamp(1.12rem,.95rem + .3vw,1.6rem);}
+img,video{max-width:100%;height:auto;}
+iframe{max-width:100%;}
+
+/*========== section rhythm ==========*/
+.section{padding-block:var(--section-y);}
+.section-head{max-width:min(100%,48em);margin:0 auto var(--head-gap);}
+.section-head p{max-width:65ch;margin-inline:auto;}
+
+/*========== grids: use the width, wrap naturally, never one endless row ==========*/
+/* Columns = as many as fit at --min wide (rem, so it scales), capped at
+   --cols. Caps keep small collections on 2+ rows (5 courses = 3 + 2). */
+.grid{gap:var(--grid-gap);}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.5rem,3vw,5rem);}
+.grid-3,.grid-4,.cc-grid,.gallery-grid,.stats-grid,.benefit-grid,.method-steps,.achievement-grid,.ca-grid,.cd-feature-grid{
+--min:16.25rem;--cols:3;
+grid-template-columns:repeat(auto-fill,minmax(max(min(var(--min),100%),calc((100% - (var(--cols) - 1) * var(--grid-gap)) / var(--cols))),1fr));
+gap:var(--grid-gap);
+}
+.grid-4{--min:13.75rem;--cols:4;}
+.cc-grid{--min:17.5rem;--cols:3;}
+.gallery-grid{--min:10.5rem;--cols:5;}
+.stats-grid{--min:9.5rem;--cols:4;}
+.benefit-grid{--min:15rem;--cols:2;}
+.method-steps{--min:13.75rem;--cols:4;}
+.achievement-grid{--min:15rem;--cols:4;}
+.ca-grid{--min:15rem;--cols:3;}
+.cd-feature-grid{--min:11.25rem;--cols:3;}
+/* More columns where there is room AND enough items to still fill 2+ rows. */
+@media(min-width:2600px){
+  .gallery-grid{--cols:6;}
+  .benefit-grid{--cols:3;}
+  :is(.cc-grid,.grid-3,.ca-grid):has(> :nth-child(7)){--cols:4;}
+}
+@media(min-width:3600px){
+  .gallery-grid{--cols:8;}
+  :is(.cc-grid,.grid-3,.ca-grid):has(> :nth-child(9)){--cols:5;}
+}
+@media(max-width:768px){
+  .grid-2{grid-template-columns:minmax(0,1fr);}
+}
+/* Text-and-media pairs stack before they get cramped. */
+@media(max-width:992px){
+  .grid-2.split-md{grid-template-columns:minmax(0,1fr);}
+}
+
+/*========== remove fixed minimums that forced overflow ==========*/
+.hero-cta .btn{min-width:min(180px,100%);}
+.nav-dropdown-menu{min-width:min(260px,calc(100vw - 32px));}
+.course-head-actions{min-width:0;}
+.map-embed iframe{height:clamp(280px,28vw,520px);}
+
+/*========== background treatments ==========*/
+.bg-white{background:#fff;}
+.bg-soft{background:var(--bg-soft);}
+.bg-tint{background:var(--icon-bg);}
+.bg-mist{background:linear-gradient(var(--brand-a04),var(--brand-a04)),#fff;}
+.bg-wash{background:linear-gradient(180deg,var(--icon-bg) 0%,#fff 78%);}
+.bg-brand{background:var(--primary);color:#fff;}
+.section-alt.bg-white,.section-alt.bg-tint,.section-alt.bg-mist,.section-alt.bg-wash{background-color:transparent;}
+
+/* Decorations sit behind content: the section is its own stacking
+   context, shapes are pseudo-elements at z-index -1, and they are clipped
+   to the section so they can never cause sideways scrolling. */
+.decor{position:relative;isolation:isolate;overflow:hidden;overflow:clip;}
+.decor::before,.decor::after{content:"";position:absolute;z-index:-1;pointer-events:none;}
+
+/* dot grid fading out from the top-right corner */
+.decor-dots::before{top:0;right:0;width:min(46%,720px);height:min(70%,520px);background-image:radial-gradient(var(--brand-a18) 1.3px,transparent 1.5px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse at top right,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse at top right,#000 0%,transparent 72%);}
+.decor-dots::after{width:clamp(220px,24vw,520px);aspect-ratio:1;left:calc(clamp(220px,24vw,520px) / -2.4);bottom:-12%;border-radius:50%;background:radial-gradient(circle,var(--brand-a08),transparent 70%);}
+
+/* soft blobs behind the course cards */
+.decor-courses::before{width:clamp(280px,32vw,720px);aspect-ratio:1;top:-14%;right:-10%;border-radius:50%;background:radial-gradient(circle,var(--brand-a08),transparent 68%);}
+.decor-courses::after{width:clamp(200px,20vw,460px);aspect-ratio:1;bottom:-10%;left:-8%;border-radius:50%;border:2px solid var(--brand-a08);}
+
+/* outline rings (availability) */
+.decor-rings::before{width:clamp(240px,26vw,560px);aspect-ratio:1;top:-18%;left:-9%;border-radius:50%;border:clamp(14px,1.6vw,32px) solid rgba(255,255,255,.7);}
+.decor-rings::after{width:clamp(160px,16vw,360px);aspect-ratio:1;bottom:-12%;right:-5%;border-radius:50%;border:2px dashed var(--brand-a18);}
+
+/* geometric shapes (methodology) */
+.decor-shapes::before{width:clamp(220px,22vw,480px);aspect-ratio:1;top:-8%;right:-6%;border-radius:50%;background:conic-gradient(from 200deg,var(--brand-a12),transparent 35%,var(--brand-a08) 70%,transparent);-webkit-mask:radial-gradient(circle,transparent 54%,#000 55%);mask:radial-gradient(circle,transparent 54%,#000 55%);}
+.decor-shapes::after{width:clamp(120px,10vw,220px);aspect-ratio:1;bottom:8%;left:3%;border-radius:28%;transform:rotate(18deg);background:var(--brand-a08);}
+
+/* large faint quote mark (testimonials) */
+.decor-quote::before{content:"\201C";top:-.18em;left:2%;font:700 clamp(160px,18vw,360px)/1 Georgia,serif;color:var(--brand-a08);}
+.decor-quote::after{width:clamp(200px,20vw,420px);aspect-ratio:1;right:-6%;bottom:-14%;border-radius:50%;background:radial-gradient(circle,var(--brand-a12),transparent 68%);}
+
+/* white translucent circles on the solid-blue bands */
+.decor-brand::before{width:clamp(260px,30vw,640px);aspect-ratio:1;top:-30%;right:-8%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 68%);}
+.decor-brand::after{width:clamp(180px,18vw,400px);aspect-ratio:1;bottom:-16%;left:-6%;border-radius:50%;border:2px solid rgba(255,255,255,.14);}
+
+/* curved section edges (elliptical corners = gentle arc, no images) */
+.curve-bottom{border-bottom-left-radius:50% clamp(18px,3vw,64px);border-bottom-right-radius:50% clamp(18px,3vw,64px);}
+.curve-top{border-top-left-radius:50% clamp(18px,3vw,64px);border-top-right-radius:50% clamp(18px,3vw,64px);}
+
+/*========== header ==========*/
+.nav{gap:clamp(14px,1.4vw,28px);}
+@media(min-width:993px) and (max-width:1240px){
+  .nav{gap:12px;}
+  .nav a,.nav-dropdown-trigger{font-size:13.5px;}
+  .nav .btn{padding:9px 16px;}
+}
+
+/*========== hero ==========*/
+/* Was display:flex - the slide shrink-wrapped its text. */
+.hero-slider{display:block;background:
+  radial-gradient(circle at 88% 12%,var(--brand-a12),transparent min(42vw,720px)),
+  radial-gradient(circle at 4% 92%,var(--brand-a08),transparent min(30vw,480px)),
+  #fff;}
+.hero-slider::before{width:clamp(340px,40vw,820px);height:auto;aspect-ratio:1;top:-28%;right:-14%;background:none;border:1px solid var(--brand-a12);}
+.hero-slider::after{width:clamp(160px,16vw,360px);height:auto;aspect-ratio:1;bottom:-10%;left:-4%;background-image:radial-gradient(var(--brand-a18) 1.3px,transparent 1.5px);background-size:20px 20px;border-radius:0;-webkit-mask-image:radial-gradient(circle,#000,transparent 70%);mask-image:radial-gradient(circle,#000,transparent 70%);}
+.hero-slide{padding-block:clamp(48px,4vw + 24px,128px);}
+.hero-slide .container{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(2rem,4.5vw,7rem);}
+.hero-slide .hero-title{font-size:clamp(2.1rem,1rem + 2.9vw,6rem);max-width:18ch;}
+.hero-slide .lead{font-size:clamp(1.05rem,.95rem + .3vw,1.5rem);max-width:56ch;}
+.hero-description{font-size:var(--body-size);max-width:60ch;}
+.hero-highlight-chip{font-size:clamp(13px,.7rem + .15vw,16px);background:#fff;}
+@media(max-width:992px){
+  .hero-slide .container{grid-template-columns:minmax(0,1fr);}
+  .hero-slide .hero-title{margin-inline:auto;}
+  .hero-slide .lead,.hero-description{margin-inline:auto;}
+}
+
+.hero-visual{position:relative;isolation:isolate;padding:clamp(12px,1.6vw,28px);}
+.hero-visual::before{content:"";position:absolute;z-index:-1;inset:6% -2% -4% 10%;border-radius:var(--radius-xl);background:linear-gradient(135deg,var(--eyebrow-bg),var(--icon-bg));}
+.hero-visual-ring{position:absolute;z-index:-1;width:34%;aspect-ratio:1;top:-4%;left:-2%;border-radius:50%;border:2px dashed var(--eyebrow-border);}
+.hero-visual .hero-art-image{border-radius:var(--radius-xl);aspect-ratio:4/3;}
+.hero-visual .hero-art{border-radius:var(--radius-xl);}
+.hero-visual-badge{position:absolute;left:0;bottom:clamp(8px,2vw,28px);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:10px 16px;border-radius:999px;background:#fff;box-shadow:var(--shadow);font-size:clamp(13px,.75rem + .2vw,16px);font-weight:600;color:var(--text);}
+.hero-visual-badge i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-size:13px;flex:none;}
+@media(max-width:576px){.hero-visual-badge{position:static;margin-top:12px;justify-content:center;border-radius:var(--radius);}}
+
+/*========== statistics ==========*/
+.stats-strip{padding-block:clamp(40px,3vw + 24px,96px);}
+.stats-grid{row-gap:clamp(20px,2vw,32px);}
+.stats-grid > div{position:relative;padding-inline:8px;}
+.stats-grid > div + div::before{content:"";position:absolute;left:calc(var(--grid-gap) / -2);top:15%;bottom:15%;width:1px;background:rgba(255,255,255,.22);}
+.stats-grid .num{font-size:clamp(2rem,1.2rem + 2.4vw,4.25rem);letter-spacing:-.02em;}
+.stats-grid .label{font-size:clamp(.85rem,.8rem + .2vw,1.15rem);}
+@media(max-width:700px){.stats-grid > div + div::before{display:none;}}
+
+/*========== about / intro video ==========*/
+.intro-grid{align-items:center;}
+@media(min-width:993px){.intro-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);}}
+.intro-grid .tag-row{flex-wrap:wrap;}
+.intro-grid > div:first-child p{max-width:60ch;}
+.intro-grid .youtube-wrap,.intro-grid iframe{border-radius:var(--radius-xl);}
+
+/*========== courses ==========*/
+#courses .learn-block{background:transparent;border:0;padding:0;margin-bottom:0;}
+#courses .learn-block-head{background:#fff;border:1.5px solid var(--border);border-top:5px solid var(--online);border-radius:var(--radius-lg);padding:clamp(18px,1.6vw,32px);box-shadow:var(--shadow-sm);margin-bottom:var(--grid-gap);}
+#courses .learn-block-offline .learn-block-head{border-top-color:var(--offline);}
+#courses .cc-card{box-shadow:0 1px 2px rgba(17,24,39,.04),0 8px 24px rgba(37,99,235,.08);}
+#courses .cc-card:hover{box-shadow:0 2px 4px rgba(17,24,39,.06),0 18px 40px rgba(37,99,235,.14);}
+@media(min-width:769px){
+  /* The horizontal swipe row is for phones only; desktop wraps into a grid. */
+  #courses .cc-grid-scroll{display:grid;overflow:visible;}
+}
+
+/*========== methodology ==========*/
+.method-steps{margin-bottom:var(--head-gap);}
+.method-step{background:#fff;box-shadow:var(--shadow-sm);}
+.method-step h3{font-size:clamp(1.05rem,.95rem + .3vw,1.45rem);}
+.method-step p{font-size:clamp(.9rem,.85rem + .15vw,1.1rem);}
+.method-step:not(:last-child)::after{right:calc(var(--grid-gap) / -2 - 5px);}
+@media(max-width:1100px){.method-step::after{display:none;}}
+
+/*========== class availability ==========*/
+.bg-tint .ca-slot{box-shadow:var(--shadow-sm);}
+.bg-tint .ca-slot.ca-unavailable{background:#fff;}
+.bg-tint .ca-tabs{background:#fff;}
+.ca-badge{font-size:clamp(12px,.7rem + .1vw,14px);}
+.ca-time{font-size:clamp(1.02rem,.95rem + .25vw,1.35rem);}
+
+/*========== achievements ==========*/
+.achievement-grid{list-style:none;padding:0;margin:0;display:grid;}
+.achievement-card{display:flex;gap:14px;align-items:flex-start;padding:clamp(18px,1.4vw,28px);border-radius:var(--radius-lg);background:#fff;border:1.5px solid var(--border);color:var(--text);font-weight:600;line-height:1.5;font-size:clamp(.95rem,.9rem + .15vw,1.15rem);}
+.achievement-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--primary);color:#fff;}
+
+/*========== testimonials ==========*/
+.bg-mist .card{box-shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px rgba(37,99,235,.08);}
+
+/*========== FAQ (two columns on wide screens) ==========*/
+.faq-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--head-gap);}
+.faq-layout .section-head{margin-bottom:0;}
+@media(min-width:1100px){
+  .faq-layout{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:start;}
+  .faq-layout .section-head{text-align:left;position:sticky;top:calc(var(--header-h) + 24px);}
+  .faq-layout .section-head p{margin-inline:0;}
+}
+.faq-aside-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;}
+@media(max-width:1099px){.faq-aside-actions{justify-content:center;}}
+.accordion-trigger{font-size:clamp(15px,.85rem + .25vw,19px);}
+.accordion-body{font-size:var(--body-size);}
+
+/*========== contact band (brand blue) ==========*/
+.bg-brand .section-head h2,.bg-brand > .container > .section-head h2{color:#fff;}
+.bg-brand .section-head p{color:rgba(255,255,255,.88);}
+.bg-brand .section-head .eyebrow{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff;}
+.bg-brand .card{box-shadow:0 18px 48px rgba(17,24,39,.18);border-color:transparent;}
+.bg-brand .map-embed{border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 18px 48px rgba(17,24,39,.18);background:#fff;}
+.bg-brand .grid-2{align-items:stretch;}
+
+/*========== final CTA ==========*/
+.final-cta .cta-band{padding:clamp(28px,3vw,64px) clamp(22px,4vw,80px);border-radius:var(--radius-xl);}
+.final-cta .cta-band h2{font-size:clamp(1.5rem,1.1rem + 1.2vw,2.75rem);}
+
+/*========== footer ==========*/
+.site-footer{padding-top:clamp(48px,4vw,96px);}
+.footer-grid.footer-grid-5{grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(0,1fr));gap:clamp(28px,3vw,64px);}
+@media(max-width:1100px){.footer-grid.footer-grid-5{grid-template-columns:repeat(2,minmax(0,1fr));}.footer-grid.footer-grid-5 > :first-child{grid-column:1 / -1;max-width:60ch;}}
+@media(max-width:576px){.footer-grid.footer-grid-5{grid-template-columns:minmax(0,1fr);}}
+.footer-grid h4{font-size:clamp(15px,.85rem + .2vw,19px);}
+.footer-grid a{font-size:clamp(14px,.8rem + .15vw,17px);}
+
+/*========== inner pages ==========*/
+.page-hero{padding-block:clamp(40px,3vw + 24px,96px);}
+
+/*========== motion preference ==========*/
+@media(prefers-reduced-motion:reduce){
+  .hero-slide.active{animation:none;}
+}
+
+/*========== fixes found in zoom testing ==========*/
+/* Desktop nav sits at the right of the header (the mobile toggle wrapper is
+   empty on desktop and was taking the last flex slot). */
+@media(min-width:993px){.site-header .nav{margin-left:auto;}.header-tools{display:none;}}
+/* White cards inside the blue contact band must not inherit white text. */
+.bg-brand .card,.bg-brand .map-embed{color:var(--text);}
+/* (index.css used to set img{content-visibility:auto}; without an intrinsic
+   size that collapsed off-screen images to 0x0 so some never painted. Removed -
+   native loading="lazy" already defers off-screen downloads.) */
+/* Hero photo: full-bleed inside its rounded frame (the fallback card's
+   padding was leaving an uneven white border). */
+.hero-visual .hero-art-image{padding:0;aspect-ratio:auto;background:#fff;}
+.hero-visual .hero-art-image img{width:100%;height:auto;}
+.intro-grid h2{margin-bottom:14px;}
+.why-grid .section-image img{width:100%;height:auto;}
+.section-head h2{margin-bottom:clamp(10px,.6vw + 6px,18px);}
+.section-head .eyebrow + h2{margin-top:0;}

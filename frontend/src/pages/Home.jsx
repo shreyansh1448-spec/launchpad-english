@@ -10,12 +10,19 @@ import Gallery from '../components/Gallery.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import ReviewForm from '../components/ReviewForm.jsx';
 import RegistrationModal from '../components/RegistrationModal.jsx';
-import BatchTimings from '../components/BatchTimings.jsx';
+import ClassAvailability from '../components/ClassAvailability.jsx';
+import Accordion from '../components/Accordion.jsx';
+import { GENERAL_FAQS } from '../data/faqs.js';
 import YoutubeSection from '../components/YoutubeSection.jsx';
 import SectionImage from '../components/SectionImage.jsx';
 import Reveal from '../components/Reveal.jsx';
 import Stat from '../components/Stat.jsx';
 import { MODE_META, offersMode } from '../../shared/course.js';
+import { usePageSeo } from '../hooks/usePageSeo.js';
+import useSiteContent from '../hooks/useSiteContent.js';
+
+const ACHIEVEMENT_ICONS = ['fa-user-graduate', 'fa-calendar-check', 'fa-circle-check', 'fa-plane-departure'];
+const BENEFIT_ICONS = ['fa-user-tie', 'fa-comments', 'fa-briefcase', 'fa-users', 'fa-clock', 'fa-award'];
 
 // Fallbacks used whenever SiteContent.homeContent doesn't have a section yet
 // (e.g. a fresh install, or before the admin has edited that part) - the
@@ -31,7 +38,7 @@ const DEFAULT_HOME = {
   whyChooseUs: {
     eyebrow: 'Why Choose Us',
     heading: 'Why Choose Launch Pad English?',
-    imageUrl: '/images/main.jpeg',
+    imageUrl: '/images/main.webp',
     bullets: [
       'Expert, experienced trainers with global exposure to language & communication',
       'Practical, real-world speaking practice - not just textbook grammar',
@@ -45,6 +52,12 @@ const DEFAULT_HOME = {
     heading: 'Our Learning Method',
     text: 'A structured, speaking-first approach - vocabulary and grammar in context, daily live speaking practice, role plays and group discussions, continuous trainer feedback, and real-world scenarios (interviews, presentations, everyday conversation) from week one.',
     tags: ['Speaking-First Classes', 'Weekly Assessments', 'Personalized Feedback'],
+    steps: [
+      { title: 'Assess your level', text: 'A free language level assessment places you in the right course and batch.' },
+      { title: 'Learn in context', text: 'Grammar and vocabulary taught through real situations, not rote rules.' },
+      { title: 'Speak every class', text: 'Daily live speaking practice, role plays and group discussions.' },
+      { title: 'Get feedback, apply it', text: 'Continuous trainer feedback and weekly assessments track your progress.' },
+    ],
   },
   courseFeatures: {
     eyebrow: "What's Included",
@@ -171,16 +184,13 @@ function mergeHome(homeContent) {
 
 export default function Home() {
   const [courses, setCourses] = useState([]);
-  const [content, setContent] = useState(null);
-  const [batches, setBatches] = useState([]);
+  const content = useSiteContent();
   const [modalState, setModalState] = useState(null); // { course, mode }
   const [courseMode, setCourseMode] = useState('online'); // courses block shows one mode at a time
   const location = useLocation();
 
   useEffect(() => {
     api.getCourses().then(setCourses).catch(() => setCourses([]));
-    api.getSiteContent().then(setContent).catch(() => setContent(null));
-    api.getBatches().then(setBatches).catch(() => setBatches([]));
   }, []);
 
   useEffect(() => {
@@ -198,6 +208,7 @@ export default function Home() {
   const coursesCount = content?.stats?.coursesCount || courses.length || 5;
 
   const home = mergeHome(content?.homeContent);
+  usePageSeo('home');
   const modeBlock = courseMode === 'online' ? home.learnOnline : home.learnOffline;
   const modeCourses = courses.filter((c) => c.featured && offersMode(c, courseMode));
 
@@ -206,7 +217,7 @@ export default function Home() {
       <HeroSlider slides={content?.heroSlides} />
 
       {/* Trust bar */}
-      <section className="stats-strip">
+      <section className="stats-strip curve-bottom">
         <div className="container stats-grid">
           <div>
             <Stat className="num" value={studentsCount} suffix="+" />
@@ -228,8 +239,8 @@ export default function Home() {
       </section>
 
       {/* Classroom experience video */}
-      <Reveal as="section" className="section">
-        <div className="container grid grid-2" style={{ alignItems: 'center' }}>
+      <Reveal as="section" className="section bg-wash decor decor-dots">
+        <div className="container grid grid-2 split-md intro-grid">
           <div>
             <span className="eyebrow">{home.video.eyebrow}</span>
             <h2>{home.video.heading}</h2>
@@ -247,76 +258,8 @@ export default function Home() {
         </div>
       </Reveal>
 
-      {/* Why Choose Us */}
-      <Reveal as="section" className="section section-alt">
-        <div className="container grid grid-2" style={{ alignItems: 'center' }}>
-          <SectionImage src={home.whyChooseUs.imageUrl} alt="Trainer with students at Launch Pad English" />
-          <div>
-            <span className="eyebrow">{home.whyChooseUs.eyebrow}</span>
-            <h2>{home.whyChooseUs.heading}</h2>
-            <ul>
-              {home.whyChooseUs.bullets.map((b, i) => (
-                <li key={i}>{b}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Reveal>
-
-      {/* Our Learning Method */}
-      <Reveal as="section" className="section">
-        <div className="container section-head">
-          <span className="eyebrow">{home.learningMethod.eyebrow}</span>
-          <h2>{home.learningMethod.heading}</h2>
-          <p className="muted">{home.learningMethod.text}</p>
-          <div className="tag-row" style={{ justifyContent: 'center' }}>
-            {home.learningMethod.tags.map((t, i) => (
-              <span className="tag" key={i}>{t}</span>
-            ))}
-          </div>
-        </div>
-      </Reveal>
-
-      {/* Course Features */}
-      <Reveal as="section" className="section section-alt">
-        <div className="container">
-          <div className="section-head">
-            <span className="eyebrow">{home.courseFeatures.eyebrow}</span>
-            <h2>{home.courseFeatures.heading}</h2>
-          </div>
-          <div className="grid grid-3">
-            {home.courseFeatures.items.map((f, i) => (
-              <div className="card service-card hover-lift" key={i}>
-                <div className="service-icon">{f.icon}</div>
-                <h3>{f.title}</h3>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Reveal>
-
-      {/* Services */}
-      <Reveal as="section" className="section">
-        <div className="container">
-          <div className="section-head">
-            <span className="eyebrow">{home.services.eyebrow}</span>
-            <h2>{home.services.heading}</h2>
-            <p>{home.services.text}</p>
-          </div>
-          <div className="grid grid-3">
-            {home.services.items.map((s, i) => (
-              <Link className="card service-card hover-lift" to={s.link} key={i}>
-                <div className="service-icon">{s.icon}</div>
-                <h3>{s.title}</h3>
-                <p className="muted">{s.text}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </Reveal>
-
       {/* Courses - one block, switched between online and offline */}
-      <section className="section section-alt" id="courses">
+      <section className="section bg-soft decor decor-courses" id="courses">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">{home.coursesPreview.eyebrow}</span>
@@ -368,20 +311,104 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Batch Timings - from the batches table */}
-      <Reveal as="section" className="section" id="batch-timings">
+      {/* Why Choose Us - benefit cards */}
+      <Reveal as="section" className="section bg-white">
+        <div className="container why-grid">
+          <SectionImage src={home.whyChooseUs.imageUrl} alt="Trainer with students in a Launch Pad English classroom in Green Park, Delhi" />
+          <div>
+            <span className="eyebrow">{home.whyChooseUs.eyebrow}</span>
+            <h2>{home.whyChooseUs.heading}</h2>
+            <ul className="benefit-grid">
+              {home.whyChooseUs.bullets.map((b, i) => (
+                <li className="benefit-card" key={i}>
+                  <span className="benefit-icon" aria-hidden="true">
+                    <i className={`fas ${BENEFIT_ICONS[i % BENEFIT_ICONS.length]}`} />
+                  </span>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Class availability - live from the backend */}
+      <Reveal as="section" className="section bg-tint decor decor-rings" id="batch-timings">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">{home.batchTimingsSection.eyebrow}</span>
             <h2>{home.batchTimingsSection.heading}</h2>
             <p>{home.batchTimingsSection.text}</p>
           </div>
-          <BatchTimings batches={batches} />
+          <ClassAvailability courses={courses} whatsapp={content?.whatsapp} />
+        </div>
+      </Reveal>
+
+      {/* Teaching methodology - step by step */}
+      <Reveal as="section" className="section bg-white decor decor-shapes">
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">{home.learningMethod.eyebrow}</span>
+            <h2>{home.learningMethod.heading}</h2>
+            <p className="muted">{home.learningMethod.text}</p>
+          </div>
+          <ol className="method-steps">
+            {(home.learningMethod.steps || []).map((st, i) => (
+              <li className="method-step" key={i}>
+                <span className="method-step-num" aria-hidden="true">{i + 1}</span>
+                <h3>{st.title}</h3>
+                <p>{st.text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="tag-row" style={{ justifyContent: 'center' }}>
+            {home.learningMethod.tags.map((t, i) => (
+              <span className="tag" key={i}>{t}</span>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Course Features */}
+      <Reveal as="section" className="section bg-soft">
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">{home.courseFeatures.eyebrow}</span>
+            <h2>{home.courseFeatures.heading}</h2>
+          </div>
+          <div className="grid grid-3">
+            {home.courseFeatures.items.map((f, i) => (
+              <div className="card service-card hover-lift" key={i}>
+                <div className="service-icon">{f.icon}</div>
+                <h3>{f.title}</h3>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Services */}
+      <Reveal as="section" className="section bg-white">
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">{home.services.eyebrow}</span>
+            <h2>{home.services.heading}</h2>
+            <p>{home.services.text}</p>
+          </div>
+          <div className="grid grid-3">
+            {home.services.items.map((s, i) => (
+              <Link className="card service-card hover-lift" to={s.link} key={i}>
+                <div className="service-icon">{s.icon}</div>
+                <h3>{s.title}</h3>
+                <p className="muted">{s.text}</p>
+              </Link>
+            ))}
+          </div>
         </div>
       </Reveal>
 
       {/* Counselling teaser */}
-      <Reveal as="section" className="section section-alt">
+      <Reveal as="section" className="section bg-soft">
         <div className="container grid grid-2" style={{ alignItems: 'center' }}>
           <div>
             <span className="eyebrow">{home.counselling.eyebrow}</span>
@@ -403,20 +430,27 @@ export default function Home() {
       </Reveal>
 
       {/* Achievements */}
-      <Reveal as="section" className="section">
-        <div className="container" style={{ maxWidth: 640, textAlign: 'center' }}>
-          <span className="eyebrow">{home.achievements.eyebrow}</span>
-          <h2>{home.achievements.heading}</h2>
-          <ul style={{ listStyle: 'none', display: 'inline-block', textAlign: 'left' }}>
+      <Reveal as="section" className="section bg-white">
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">{home.achievements.eyebrow}</span>
+            <h2>{home.achievements.heading}</h2>
+          </div>
+          <ul className="achievement-grid">
             {home.achievements.bullets.map((b, i) => (
-              <li key={i}>{b}</li>
+              <li className="achievement-card" key={i}>
+                <span className="achievement-icon" aria-hidden="true">
+                  <i className={`fas ${ACHIEVEMENT_ICONS[i % ACHIEVEMENT_ICONS.length]}`} />
+                </span>
+                <span>{b}</span>
+              </li>
             ))}
           </ul>
         </div>
       </Reveal>
 
       {/* Promise */}
-      <Reveal as="section" className="section section-alt">
+      <Reveal as="section" className="section bg-tint">
         <div className="container section-head">
           <span className="eyebrow">{home.promise.eyebrow}</span>
           <h2>{home.promise.heading}</h2>
@@ -431,7 +465,7 @@ export default function Home() {
       </Reveal>
 
       {/* Gallery */}
-      <Reveal as="section" className="section" id="gallery">
+      <Reveal as="section" className="section bg-white" id="gallery">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">{home.gallery.eyebrow}</span>
@@ -443,7 +477,7 @@ export default function Home() {
       </Reveal>
 
       {/* Site-wide student reviews */}
-      <Reveal as="section" className="section section-alt" id="reviews">
+      <Reveal as="section" className="section bg-mist decor decor-quote" id="reviews">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">{home.reviews.eyebrow}</span>
@@ -456,7 +490,7 @@ export default function Home() {
             </div>
             <div className="card">
               <h3>{home.reviews.writeReviewTitle}</h3>
-              <p className="muted" style={{ fontSize: 13.5 }}>
+              <p className="muted" style={{ fontSize: '0.844rem' }}>
                 {home.reviews.writeReviewText}
               </p>
               <ReviewForm />
@@ -465,8 +499,28 @@ export default function Home() {
         </div>
       </Reveal>
 
+      {/* FAQs */}
+      <Reveal as="section" className="section bg-white" id="faqs">
+        <div className="container faq-layout">
+          <div className="section-head">
+            <span className="eyebrow">{home.faqsTeaser.eyebrow}</span>
+            <h2>{home.faqsTeaser.heading}</h2>
+            <p className="muted">{home.faqsTeaser.text}</p>
+            <div className="faq-aside-actions">
+              <Link className="btn btn-outline" to="/faqs">
+                View All FAQs
+              </Link>
+              <Link className="btn" to="/contact">
+                Ask a Question
+              </Link>
+            </div>
+          </div>
+          <Accordion items={GENERAL_FAQS.slice(0, 6)} />
+        </div>
+      </Reveal>
+
       {/* Find us + contact + Google reviews */}
-      <Reveal as="section" className="section">
+      <Reveal as="section" className="section bg-brand curve-top decor decor-brand">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">{home.findUs.eyebrow}</span>
@@ -485,17 +539,23 @@ export default function Home() {
         </div>
       </Reveal>
 
-      {/* FAQs teaser */}
-      <Reveal as="section" className="section section-alt">
-        <div className="container center">
-          <span className="eyebrow">{home.faqsTeaser.eyebrow}</span>
-          <h2>{home.faqsTeaser.heading}</h2>
-          <p className="muted">{home.faqsTeaser.text}</p>
-          <Link className="btn" to="/faqs">
-            View All FAQs
-          </Link>
+      {/* Final enrolment CTA */}
+      <section className="section final-cta bg-white">
+        <div className="container cta-band">
+          <div>
+            <h2>Ready to speak English with confidence?</h2>
+            <p>Choose a course and an available batch - online or at our Green Park classroom.</p>
+          </div>
+          <div className="cta-band-actions">
+            <a className="btn" href="#courses">
+              Explore Courses
+            </a>
+            <Link className="btn btn-outline" to="/counselling">
+              Book Free Counselling
+            </Link>
+          </div>
         </div>
-      </Reveal>
+      </section>
 
       {modalState && (
         <RegistrationModal course={modalState.course} mode={modalState.mode} onClose={() => setModalState(null)} />

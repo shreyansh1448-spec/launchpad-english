@@ -14,7 +14,7 @@ const DEFAULT_HOME = {
   whyChooseUs: {
     eyebrow: 'Why Choose Us',
     heading: 'Why Choose Launch Pad English?',
-    imageUrl: '/images/main.jpeg',
+    imageUrl: '/images/main.webp',
     bullets: [
       'Expert, experienced trainers with global exposure to language & communication',
       'Practical, real-world speaking practice - not just textbook grammar',

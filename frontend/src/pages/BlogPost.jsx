@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import useSeo from '../hooks/useSeo.js';
+import { blogPostSeo, blogPostJsonLd, blogCrumbs, pageSeo } from '../../shared/seo.js';
 
 const DEFAULT_BLOG_IMAGE = '/images/learn-english-illustration.avif';
 
@@ -21,6 +24,11 @@ export default function BlogPost() {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const origin = window.location.origin;
+  useSeo(
+    post ? blogPostSeo(post, origin) : notFound ? pageSeo('notFound', origin) : null,
+    post ? blogPostJsonLd(post, origin) : []
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -61,6 +69,7 @@ export default function BlogPost() {
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={blogCrumbs(post)} light />
           <h1>{post.title}</h1>
           <p className="blog-post-date">📅 {formatDate(post.publishedAt)}</p>
         </div>
@@ -69,7 +78,7 @@ export default function BlogPost() {
       <section className="section">
         <div className="container blog-post-container">
           <div className="blog-post-img">
-            <img src={post.thumbnail || DEFAULT_BLOG_IMAGE} alt={post.title} />
+            <img src={post.thumbnail || DEFAULT_BLOG_IMAGE} alt={post.title} width="1200" height="630" fetchpriority="high" />
           </div>
           <article className="blog-article" dangerouslySetInnerHTML={{ __html: post.content }} />
           <Link className="blog-read-more" to="/blog">

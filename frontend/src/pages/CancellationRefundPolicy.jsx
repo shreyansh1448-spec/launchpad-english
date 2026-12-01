@@ -1,10 +1,15 @@
 import React from 'react';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 export default function CancellationRefundPolicy() {
+  usePageSeo('refund');
   return (
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('refund')} light />
           <h1>Cancellation &amp; Refund Policy</h1>
           <p>Please read our cancellation and refund terms before enrolling.</p>
         </div>

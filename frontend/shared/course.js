@@ -12,6 +12,7 @@ export const MODE_META = {
     label: 'Online',
     listingTitle: 'Online Courses',
     listingPath: '/online-courses',
+    seoTitle: 'Online English Classes - Live Spoken English, IELTS & PTE | Launch Pad English',
     badge: 'Live Online',
     icon: 'fa-laptop',
     schemaMode: 'online',
@@ -22,6 +23,7 @@ export const MODE_META = {
     label: 'Offline',
     listingTitle: 'Offline Courses',
     listingPath: '/offline-courses',
+    seoTitle: 'English Speaking Classes in Delhi - Offline Courses, Green Park | Launch Pad English',
     badge: 'Classroom',
     icon: 'fa-chalkboard-user',
     schemaMode: 'onsite',
@@ -118,7 +120,15 @@ export function courseSeo(course, mode, origin) {
   const s = course?.seo?.[mode] || {};
   const { headline, intro } = modeCopy(course, mode);
   const modeWord = mode === 'online' ? 'Live Online Classes' : 'Classroom Classes in South Delhi';
-  const title = s.title || `${course.title} — ${MODE_META[mode].label} | ${SITE_NAME}`;
+  // Keyword-led default ("IELTS Coaching in Delhi", "Basic Spoken English
+  // Classes - Live Online"); an admin-entered SEO title always wins.
+  const name = shortTitle(course.title);
+  const kind = /ielts|pte/i.test(name) ? 'Coaching' : 'Classes';
+  const title =
+    s.title ||
+    (mode === 'offline'
+      ? `${name} ${kind} in Delhi (Green Park) | ${SITE_NAME}`
+      : `${name} ${kind} - Live Online | ${SITE_NAME}`);
   const lead = (intro || headline || course.title).trim().replace(/[.!?]*$/, '.');
   const description =
     s.description || truncate(`${lead} ${modeWord}${course.duration ? `, ${course.duration}` : ''}.`, 158);
@@ -139,7 +149,7 @@ export function courseSeo(course, mode, origin) {
 export function listingSeo(mode, origin) {
   const meta = MODE_META[mode];
   return {
-    title: `${meta.listingTitle} - Spoken English, IELTS & PTE | ${SITE_NAME}`,
+    title: meta.seoTitle || `${meta.listingTitle} - Spoken English, IELTS & PTE | ${SITE_NAME}`,
     description: truncate(meta.listingIntro, 158),
     canonical: `${origin}${meta.listingPath}`,
     ogTitle: `${meta.listingTitle} | ${SITE_NAME}`,
@@ -171,13 +181,13 @@ function breadcrumbLd(crumbs, origin) {
   };
 }
 
-// Course + BreadcrumbList + FAQPage JSON-LD for one course/mode page, all
+// Course + BreadcrumbList JSON-LD for one course/mode page, all
 // generated from the DB record (plus any custom schema the admin added).
 export function courseJsonLd(course, mode, origin) {
   const seo = courseSeo(course, mode, origin);
   const price = priceFor(course, mode);
   const currency = course.currency || 'INR';
-  const provider = { '@type': 'Organization', name: SITE_NAME, sameAs: origin };
+  const provider = { '@type': 'Organization', '@id': `${origin}/#organization`, name: SITE_NAME, url: `${origin}/` };
   const courseLd = {
     '@context': 'https://schema.org',
     '@type': 'Course',
@@ -216,18 +226,9 @@ export function courseJsonLd(course, mode, origin) {
       : {}),
   };
   const out = [courseLd, breadcrumbLd(breadcrumbsFor(mode, course), origin)];
-  const faqs = (course.faqs || []).filter((f) => f.q && f.a);
-  if (faqs.length) {
-    out.push({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faqs.map((f) => ({
-        '@type': 'Question',
-        name: f.q,
-        acceptedAnswer: { '@type': 'Answer', text: stripHtml(f.a) },
-      })),
-    });
-  }
+  // No FAQPage markup: Google limits FAQ rich results to authoritative
+  // government/health sites, so it would be ineligible here. The FAQs stay
+  // visible on the page itself.
   const custom = course.seo?.customSchema;
   if (custom) {
     try {

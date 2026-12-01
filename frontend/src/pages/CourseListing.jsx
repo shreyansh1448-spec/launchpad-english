@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import CourseListingCard from '../components/CourseListingCard.jsx';
 import RegistrationModal from '../components/RegistrationModal.jsx';
-import BatchTimings from '../components/BatchTimings.jsx';
+import ClassAvailability from '../components/ClassAvailability.jsx';
+import useSiteContent from '../hooks/useSiteContent.js';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import useSeo from '../hooks/useSeo.js';
 import { MODE_META, breadcrumbsFor, coursePath, listingSeo, listingJsonLd } from '../../shared/course.js';
@@ -15,21 +16,20 @@ const OTHER = { online: 'offline', offline: 'online' };
 export default function CourseListing({ mode }) {
   const meta = MODE_META[mode];
   const [courses, setCourses] = useState([]);
-  const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('All');
   const [enroll, setEnroll] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const siteContent = useSiteContent();
 
   useEffect(() => {
     setLoading(true);
     setCategory('All');
-    Promise.all([api.getCourses(mode).catch(() => []), api.getBatches(mode).catch(() => [])])
-      .then(([c, b]) => {
-        setCourses(c);
-        setBatches(b);
-      })
+    api
+      .getCourses(mode)
+      .catch(() => [])
+      .then(setCourses)
       .finally(() => setLoading(false));
   }, [mode]);
 
@@ -108,7 +108,7 @@ export default function CourseListing({ mode }) {
             <h2>{meta.label} Batch Timings</h2>
             <p>Pick the slot that suits you when you enroll - timings apply across our {meta.listingTitle.toLowerCase()}.</p>
           </div>
-          <BatchTimings batches={batches} modes={[mode]} />
+          <ClassAvailability mode={mode} whatsapp={siteContent?.whatsapp} />
         </div>
       </section>
 

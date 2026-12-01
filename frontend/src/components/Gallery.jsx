@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, resolveMediaUrl } from '../api.js';
@@ -84,7 +85,8 @@ export default function Gallery({ limit }) {
         </div>
       )}
 
-      {lightbox && (
+      {lightbox &&
+        createPortal(
         <div className="lightbox" onClick={() => setLightbox(null)}>
           <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close">
             ✕
@@ -97,8 +99,9 @@ export default function Gallery({ limit }) {
             <img src={resolveMediaUrl(lightbox.imageUrl)} alt={lightbox.title || 'Launch Pad English'} />
           )}
           {lightbox.title && <div className="lightbox-caption">{lightbox.title}</div>}
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }

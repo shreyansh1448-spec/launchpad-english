@@ -1,6 +1,10 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect, useState } from 'react';
 import { api, resolveMediaUrl } from '../api.js';
 import { LightboxVideo } from '../components/Gallery.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 const SECTIONS = [
   { key: 'classroom', label: 'Classroom' },
@@ -14,6 +18,7 @@ const SECTIONS = [
 // category. Linked from the Home page's gallery teaser (which only shows a
 // handful of photos per category).
 export default function GalleryPage() {
+  usePageSeo('gallery');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lightbox, setLightbox] = useState(null);
@@ -34,6 +39,7 @@ export default function GalleryPage() {
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('gallery')} light />
           <h1>Full Gallery</h1>
           <p>Every classroom session, event, student moment and certificate - straight from our database.</p>
         </div>
@@ -79,7 +85,8 @@ export default function GalleryPage() {
         ))
       )}
 
-      {lightbox && (
+      {lightbox &&
+        createPortal(
         <div className="lightbox" onClick={() => setLightbox(null)}>
           <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close">
             ✕
@@ -92,8 +99,9 @@ export default function GalleryPage() {
             <img src={resolveMediaUrl(lightbox.imageUrl)} alt={lightbox.title || 'Launch Pad English'} />
           )}
           {lightbox.title && <div className="lightbox-caption">{lightbox.title}</div>}
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

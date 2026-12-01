@@ -394,7 +394,7 @@ export default function AdminSiteContent() {
         </div>
 
         <p className="form-hint mt-24">
-          Batch timings are managed on the <Link to="/admin/batches">Batch Timings</Link> page.
+          Batch timings are managed on the <Link to="/admin/class-availability">Class Availability</Link> page.
         </p>
 
         <button className="btn btn-block" disabled={saving}>

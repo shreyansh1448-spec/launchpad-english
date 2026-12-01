@@ -8,7 +8,7 @@ const ADMIN_NAV = [
     group: 'Catalog',
     items: [
       { to: '/admin/courses', label: 'Courses', icon: 'fa-book-open' },
-      { to: '/admin/batches', label: 'Batch Timings', icon: 'fa-clock' },
+      { to: '/admin/class-availability', label: 'Class Availability', icon: 'fa-clock' },
     ],
   },
   {
@@ -51,7 +51,7 @@ export default function AdminLayout() {
           <i className={`fas ${menuOpen ? 'fa-xmark' : 'fa-bars'}`} />
         </button>
         <Link to="/admin" className="cms-brand">
-          <img src="/images/logo.png" alt="" />
+          <img src="/images/logo-header.webp" alt="" />
           <span>Admin</span>
         </Link>
         <div className="cms-topbar-actions">

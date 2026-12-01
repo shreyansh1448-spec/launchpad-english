@@ -1,7 +1,7 @@
 // Server-side SEO for the course pages. The site is a React SPA, so without
 // this every URL would ship the same generic <title>. These handlers take the
 // built index.html and, per request, inject the course's own title, meta
-// description, canonical, Open Graph tags and JSON-LD (Course / FAQPage /
+// description, canonical, Open Graph tags and JSON-LD (Course /
 // BreadcrumbList) from D1, plus a plain-HTML version of the page content in
 // #root that crawlers can read before JS runs (React replaces it on boot).
 import { serializeCourse } from './serialize.js';
@@ -22,7 +22,7 @@ import {
 } from '../../shared/course.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-function esc(s) {
+export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
 }
 
@@ -33,12 +33,13 @@ function ldScript(data) {
 
 function headTags(seo, jsonLd = [], { noindex = false } = {}) {
   const tags = [
-    `<link rel="canonical" href="${esc(seo.canonical)}" data-seo="1">`,
+    seo.canonical ? `<link rel="canonical" href="${esc(seo.canonical)}" data-seo="1">` : '',
     `<meta property="og:type" content="${esc(seo.ogType || 'website')}" data-seo="1">`,
     `<meta property="og:site_name" content="Launch Pad English" data-seo="1">`,
     `<meta property="og:title" content="${esc(seo.ogTitle)}" data-seo="1">`,
     `<meta property="og:description" content="${esc(seo.ogDescription)}" data-seo="1">`,
-    `<meta property="og:url" content="${esc(seo.canonical)}" data-seo="1">`,
+    seo.canonical ? `<meta property="og:url" content="${esc(seo.canonical)}" data-seo="1">` : '',
+    `<meta property="og:locale" content="en_IN" data-seo="1">`,
     `<meta name="twitter:card" content="summary_large_image" data-seo="1">`,
     `<meta name="twitter:title" content="${esc(seo.ogTitle)}" data-seo="1">`,
     `<meta name="twitter:description" content="${esc(seo.ogDescription)}" data-seo="1">`,
@@ -50,24 +51,44 @@ function headTags(seo, jsonLd = [], { noindex = false } = {}) {
   if (seo.keywords) tags.push(`<meta name="keywords" content="${esc(seo.keywords)}" data-seo="1">`);
   if (noindex) tags.push('<meta name="robots" content="noindex" data-seo="1">');
   for (const block of jsonLd) tags.push(ldScript(block));
-  return tags.join('\n    ');
+  return tags.filter(Boolean).join('\n    ');
 }
 
-async function renderShell(ctx, { seo, jsonLd, bodyHtml, status = 200, noindex = false }) {
+// Optional site verification / analytics, configured with Pages environment
+// variables - nothing is injected while they are unset:
+//   GSC_VERIFICATION   Google Search Console HTML-tag verification token
+//   GA4_MEASUREMENT_ID GA4 property id (G-XXXXXXX). gtag.js is already loaded
+//                      by index.html (Google Ads), so this only adds a config call.
+function analyticsTags(env = {}) {
+  const out = [];
+  if (env.GSC_VERIFICATION) out.push(`<meta name="google-site-verification" content="${esc(env.GSC_VERIFICATION)}">`);
+  if (/^G-[A-Z0-9]+$/.test(env.GA4_MEASUREMENT_ID || '')) {
+    out.push(`<script>window.gtag&&gtag('config','${env.GA4_MEASUREMENT_ID}');</script>`);
+  }
+  return out.join('\n    ');
+}
+
+export async function renderShell(ctx, { seo, jsonLd, bodyHtml, status = 200, noindex = false, headers = {} }) {
   const shell = await ctx.env.ASSETS.fetch(new URL('/', ctx.request.url));
   const transformed = new HTMLRewriter()
     .on('title', { element: (el) => el.setInnerContent(seo.title) })
     .on('meta[name="description"]', { element: (el) => el.setAttribute('content', seo.description) })
-    .on('head', { element: (el) => el.append(headTags(seo, jsonLd, { noindex }), { html: true }) })
+    .on('head', { element: (el) => el.append(`${headTags(seo, jsonLd, { noindex })}
+    ${analyticsTags(ctx.env)}`, { html: true }) })
     .on('div#root', { element: (el) => el.setInnerContent(bodyHtml || '', { html: true }) })
     .transform(shell);
   return new Response(transformed.body, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, must-revalidate',
+      ...(noindex ? { 'X-Robots-Tag': 'noindex' } : {}),
+      ...headers,
+    },
   });
 }
 
-function breadcrumbHtml(crumbs) {
+export function breadcrumbHtml(crumbs) {
   return `<nav class="breadcrumbs" aria-label="Breadcrumb">${crumbs
     .map((c, i) => (i === crumbs.length - 1 ? `<span>${esc(c.name)}</span>` : `<a href="${esc(c.path)}">${esc(c.name)}</a> › `))
     .join('')}</nav>`;

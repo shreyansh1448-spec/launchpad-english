@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Pagination from '../components/Pagination.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
+import usePageSeo from '../hooks/usePageSeo.js';
+import { pageCrumbs } from '../../shared/seo.js';
 
 const DEFAULT_BLOG_IMAGE = '/images/learn-english-illustration.avif';
 
@@ -17,6 +20,7 @@ function formatDate(iso) {
 // excerpt, "Read more") with the whole card clickable, plus Older/Newer
 // pagination. Layout modeled after languagepantheon.com/blog.
 export default function Blog() {
+  usePageSeo('blog');
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
 
@@ -43,6 +47,7 @@ export default function Blog() {
     <>
       <div className="page-hero">
         <div className="container">
+          <Breadcrumbs crumbs={pageCrumbs('blog')} light />
           <h1>Blogs</h1>
           <p>Tips, guides and updates on Spoken English, IELTS, PTE and building real confidence in English.</p>
         </div>

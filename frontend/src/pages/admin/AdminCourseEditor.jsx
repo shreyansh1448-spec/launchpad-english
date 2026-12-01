@@ -664,7 +664,7 @@ export default function AdminCourseEditor() {
             <h2>Batch Timings for This Course</h2>
             <p className="muted">
               Batches added here are only for this course. Time slots shared by every course are managed on the{' '}
-              <Link to="/admin/batches">Batch Timings</Link> page and appear here automatically.
+              <Link to="/admin/class-availability">Class Availability</Link> page and appear here automatically.
             </p>
             {isNew ? <p className="form-alert warning">Save the course (as a draft is fine) to add course-specific batches.</p> : <BatchManager courseId={id} courses={allCourses} />}
           </div>

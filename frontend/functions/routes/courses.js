@@ -279,10 +279,14 @@ app.post('/admin/id/:id/duplicate', requireAdmin, async (c) => {
     statements.push(
       db
         .prepare(
-          `INSERT INTO batches (id, course_id, mode, day_type, time_label, classroom, seats_available, start_date, status, display_order)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`
+          `INSERT INTO batches (id, course_id, mode, day_type, time_label, classroom, seats_available, start_date, status, display_order,
+             is_available, start_time, end_time, seat_capacity)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
         )
-        .bind(crypto.randomUUID(), id, b.mode, b.day_type, b.time_label, b.classroom, b.seats_available, b.start_date, b.status, b.display_order)
+        .bind(
+          crypto.randomUUID(), id, b.mode, b.day_type, b.time_label, b.classroom, b.seats_available, b.start_date, b.status, b.display_order,
+          b.is_available ?? 1, b.start_time || '', b.end_time || '', b.seat_capacity ?? null
+        )
     );
   }
   await db.batch(statements);
